@@ -1,5 +1,6 @@
 package com.sanadalmuhami.app.ui.screens
 
+import android.app.Activity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,14 +12,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sanadalmuhami.app.data.FirebaseRepository
@@ -31,10 +33,11 @@ fun ProfileScreen(
     registeredName: String?,
     lawyers: List<Lawyer> = emptyList()
 ) {
+    val context = LocalContext.current
+    val activity = context as? Activity
+
     var available by remember { mutableStateOf(true) }
     var currentUserEmail by remember { mutableStateOf(FirebaseRepository.currentUser()?.email) }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
     var authMessage by remember { mutableStateOf<String?>(null) }
     var isAuthLoading by remember { mutableStateOf(false) }
     var showAdminDialog by remember { mutableStateOf(false) }
@@ -79,7 +82,7 @@ fun ProfileScreen(
                         Icon(Icons.Default.CheckCircle, contentDescription = null, tint = VerifiedGreen, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = if (currentUserEmail != null) "مسجّل الدخول عبر Firebase" else "الباقة المجانية للمؤسسين",
+                            text = if (currentUserEmail != null) "مسجّل الدخول بحساب Google" else "الباقة المجانية للمؤسسين",
                             fontSize = 12.sp,
                             color = VerifiedGreen
                         )
@@ -88,7 +91,7 @@ fun ProfileScreen(
             }
         }
 
-        // Auth Card
+        // Google Sign-In Card
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -99,7 +102,7 @@ fun ProfileScreen(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("حسابي (تسجيل الدخول / إنشاء حساب)", fontWeight = FontWeight.Bold, color = DeepEspresso)
+                Text("تسجيل الدخول بحساب Google", fontWeight = FontWeight.Bold, color = DeepEspresso)
 
                 if (currentUserEmail != null) {
                     Text("أنت مسجّل الدخول حالياً بـ: $currentUserEmail", fontSize = 13.sp, color = MutedText)
@@ -115,69 +118,41 @@ fun ProfileScreen(
                         Text("تسجيل الخروج", color = DeepEspresso)
                     }
                 } else {
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it },
-                        label = { Text("البريد الإلكتروني") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                    Text(
+                        "دخول سريع وآمن بحساب Google الخاص بك بدون الحاجة لكلمة مرور.",
+                        fontSize = 13.sp,
+                        color = MutedText
                     )
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = { Text("كلمة المرور (6 أحرف فأكثر)") },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            enabled = !isAuthLoading,
-                            onClick = {
-                                if (email.isNotBlank() && password.length >= 6) {
-                                    isAuthLoading = true
-                                    FirebaseRepository.signInWithEmail(email, password) { ok, err ->
-                                        isAuthLoading = false
-                                        if (ok) {
-                                            currentUserEmail = FirebaseRepository.currentUser()?.email
-                                            authMessage = "تم تسجيل الدخول بنجاح"
-                                        } else {
-                                            authMessage = err ?: "خطأ في تسجيل الدخول"
-                                        }
+                    Button(
+                        enabled = !isAuthLoading && activity != null,
+                        onClick = {
+                            activity?.let { act ->
+                                isAuthLoading = true
+                                authMessage = null
+                                FirebaseRepository.signInWithGoogle(act) { ok, err ->
+                                    isAuthLoading = false
+                                    if (ok) {
+                                        currentUserEmail = FirebaseRepository.currentUser()?.email
+                                        authMessage = "تم تسجيل الدخول بنجاح ✓"
+                                    } else {
+                                        authMessage = err ?: "تعذر تسجيل الدخول بحساب Google"
                                     }
-                                } else {
-                                    authMessage = "أدخل البريد الإلكتروني وكلمة مرور صحيحة."
                                 }
-                            },
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColors(containerColor = DeepEspresso),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text("دخول")
-                        }
-                        OutlinedButton(
-                            enabled = !isAuthLoading,
-                            onClick = {
-                                if (email.isNotBlank() && password.length >= 6) {
-                                    isAuthLoading = true
-                                    FirebaseRepository.registerWithEmail(email, password) { ok, err ->
-                                        isAuthLoading = false
-                                        if (ok) {
-                                            currentUserEmail = FirebaseRepository.currentUser()?.email
-                                            authMessage = "تم إنشاء الحساب بنجاح"
-                                        } else {
-                                            authMessage = err ?: "تعذر إنشاء الحساب"
-                                        }
-                                    }
-                                } else {
-                                    authMessage = "أدخل البريد الإلكتروني وكلمة مرور 6 أحرف فأكثر."
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text("حساب جديد", color = DeepEspresso)
-                        }
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = DeepEspresso),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.Login, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            if (isAuthLoading) "جاري الدخول..." else "المتابعة بحساب Google",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
                     }
                 }
 

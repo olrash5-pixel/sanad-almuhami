@@ -1,8 +1,10 @@
 package com.sanadalmuhami.app.data
 
+import android.app.Activity
 import android.net.Uri
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
@@ -22,30 +24,19 @@ object FirebaseRepository {
 
     fun currentUser(): FirebaseUser? = auth.currentUser
 
-    fun signInWithEmail(
-        email: String,
-        password: String,
+    fun signInWithGoogle(
+        activity: Activity,
         onResult: (Boolean, String?) -> Unit
     ) {
-        auth.signInWithEmailAndPassword(email.trim(), password)
+        val provider = OAuthProvider.newBuilder("google.com").build()
+        auth.startActivityForSignInWithProvider(activity, provider)
             .addOnSuccessListener {
                 subscribeToGeneralAlerts()
                 onResult(true, null)
             }
-            .addOnFailureListener { e -> onResult(false, e.localizedMessage) }
-    }
-
-    fun registerWithEmail(
-        email: String,
-        password: String,
-        onResult: (Boolean, String?) -> Unit
-    ) {
-        auth.createUserWithEmailAndPassword(email.trim(), password)
-            .addOnSuccessListener {
-                subscribeToGeneralAlerts()
-                onResult(true, null)
+            .addOnFailureListener { e ->
+                onResult(false, e.localizedMessage)
             }
-            .addOnFailureListener { e -> onResult(false, e.localizedMessage) }
     }
 
     fun signOut() {
