@@ -21,11 +21,117 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sanadalmuhami.app.data.FirebaseRepository
+import com.sanadalmuhami.app.model.Lawyer
+import com.sanadalmuhami.app.model.VerificationStatus
+import com.sanadalmuhami.app.ui.theme.ProBadge
 import com.sanadalmuhami.app.ui.theme.VerifiedGreen
 import com.sanadalmuhami.app.ui.theme.WarmGold
 
 @Composable
-fun RegisterScreen(onSubmitted: (String) -> Unit) {
+fun RegisterScreen(
+    existingLawyer: Lawyer? = null,
+    onSubmitted: (String) -> Unit
+) {
+    if (existingLawyer?.verificationStatus == VerificationStatus.VERIFIED) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.5.dp, VerifiedGreen)
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VerifiedUser,
+                        contentDescription = null,
+                        tint = VerifiedGreen,
+                        modifier = Modifier.size(56.dp)
+                    )
+                    Text(
+                        text = "تم توثيق حسابك بنجاح ✓",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = VerifiedGreen
+                    )
+                    Text(
+                        text = existingLawyer.fullName,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (existingLawyer.barNumber.isNotBlank()) {
+                        Text(
+                            text = "رقم البطاقة: ${existingLawyer.barNumber}",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                        )
+                    }
+                    if (existingLawyer.isPro) {
+                        ProBadge("حساب برو مميز")
+                    }
+                    Text(
+                        text = "أنت مسجّل ومعتمد الآن في دليل المحامين، ولا حاجة لإعادة التوثيق.",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    )
+                }
+            }
+        }
+        return
+    }
+
+    if (existingLawyer?.verificationStatus == VerificationStatus.PENDING) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.5.dp, WarmGold)
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        tint = WarmGold,
+                        modifier = Modifier.size(52.dp)
+                    )
+                    Text(
+                        text = "طلب التوثيق قيد المراجعة",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = WarmGold
+                    )
+                    Text(
+                        text = "تم إرسال بياناتك وبطاقة المحاماة للإدارة. سيظهر حسابك موثّقاً فور الاعتماد.",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                    )
+                }
+            }
+        }
+        return
+    }
+
     val context = LocalContext.current
     var fullName by remember { mutableStateOf("") }
     var barNumber by remember { mutableStateOf("") }

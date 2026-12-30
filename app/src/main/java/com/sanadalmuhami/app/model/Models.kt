@@ -22,6 +22,7 @@ data class Lawyer(
     val rejectionReason: String = "",
     val isAvailableForDelegation: Boolean = true,
     val isPro: Boolean = false,
+    val isFounder: Boolean = false,
     val verificationStatus: VerificationStatus = VerificationStatus.VERIFIED,
     val completedDelegations: Int = 0
 )

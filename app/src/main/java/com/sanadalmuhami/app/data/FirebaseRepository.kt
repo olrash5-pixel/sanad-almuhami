@@ -206,6 +206,7 @@ object FirebaseRepository {
                         rejectionReason = doc.getString("rejectionReason") ?: "",
                         isAvailableForDelegation = doc.getBoolean("isAvailableForDelegation") ?: true,
                         isPro = doc.getBoolean("isPro") ?: false,
+                        isFounder = doc.getBoolean("isFounder") ?: false,
                         verificationStatus = status,
                         completedDelegations = (doc.getLong("completedDelegations") ?: 0L).toInt()
                     )
@@ -576,17 +577,44 @@ object FirebaseRepository {
     fun updateSubscriptionStatus(
         requestId: String,
         newStatus: String,
+        ownerId: String = "",
         onComplete: (Boolean) -> Unit
     ) {
         db.collection("subscription_requests")
             .document(requestId)
             .update("status", newStatus)
-            .addOnSuccessListener { onComplete(true) }
+            .addOnSuccessListener {
+                if (ownerId.isNotBlank() && ownerId != "guest") {
+                    val isPro = (newStatus == "APPROVED")
+                    db.collection("lawyers")
+                        .whereEqualTo("ownerId", ownerId)
+                        .get()
+                        .addOnSuccessListener { querySnapshot ->
+                            for (doc in querySnapshot.documents) {
+                                doc.reference.update("isPro", isPro)
+                            }
+                            onComplete(true)
+                        }
+                        .addOnFailureListener { onComplete(true) }
+                } else {
+                    onComplete(true)
+                }
+            }
             .addOnFailureListener { onComplete(false) }
     }
 
     fun deleteSubscriptionRequest(requestId: String) {
         db.collection("subscription_requests").document(requestId).delete()
+    }
+
+    fun updateLawyerPro(lawyerId: String, isPro: Boolean) {
+        if (lawyerId.isBlank() || lawyerId in setOf("1", "2", "3", "4")) return
+        db.collection("lawyers").document(lawyerId).update("isPro", isPro)
+    }
+
+    fun updateLawyerFounder(lawyerId: String, isFounder: Boolean) {
+        if (lawyerId.isBlank() || lawyerId in setOf("1", "2", "3", "4")) return
+        db.collection("lawyers").document(lawyerId).update("isFounder", isFounder)
     }
 
     // ---- بيانات حسابات التحويل المحلي (app_config/payment) ----

@@ -59,7 +59,7 @@ fun DirectoryScreen(
                 lawyer.city.contains(query, ignoreCase = true) ||
                 lawyer.courts.any { it.contains(query, ignoreCase = true) }
             isVerified && matchesState && matchesLocality && matchesSpec && matchesQuery
-        }
+        }.sortedWith(compareByDescending<Lawyer> { it.isPro }.thenByDescending { it.isFounder })
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -188,6 +188,10 @@ private fun LawyerCard(lawyer: Lawyer) {
                     if (lawyer.isPro) {
                         Spacer(modifier = Modifier.width(6.dp))
                         com.sanadalmuhami.app.ui.theme.ProBadge("برو")
+                    }
+                    if (lawyer.isFounder) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        com.sanadalmuhami.app.ui.theme.FounderBadge("مؤسس")
                     }
                 }
 

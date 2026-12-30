@@ -87,12 +87,15 @@ fun AdminScreen(
     val pendingCount = remember(lawyers) { lawyers.count { it.verificationStatus == VerificationStatus.PENDING } }
     val verifiedCount = remember(lawyers) { lawyers.count { it.verificationStatus == VerificationStatus.VERIFIED } }
     val rejectedCount = remember(lawyers) { lawyers.count { it.verificationStatus == VerificationStatus.REJECTED } }
+    val proCount = remember(lawyers) { lawyers.count { it.isPro } }
 
     val filteredLawyers = remember(lawyers, lawyerFilter) {
         when (lawyerFilter) {
             "قيد المراجعة" -> lawyers.filter { it.verificationStatus == VerificationStatus.PENDING }
             "موثّق" -> lawyers.filter { it.verificationStatus == VerificationStatus.VERIFIED }
             "مرفوض" -> lawyers.filter { it.verificationStatus == VerificationStatus.REJECTED }
+            "برو" -> lawyers.filter { it.isPro }
+            "مؤسس" -> lawyers.filter { it.isFounder }
             else -> lawyers
         }
     }
@@ -107,9 +110,9 @@ fun AdminScreen(
         ) {
             StatMiniCard("الزوار", visitsCount.toString(), WarmGold, Modifier.weight(1f))
             StatMiniCard("موثّق", verifiedCount.toString(), VerifiedGreen, Modifier.weight(1f))
+            StatMiniCard("برو", proCount.toString(), WarmGold, Modifier.weight(1f))
             StatMiniCard("مراجعة", pendingCount.toString(), WarmGold, Modifier.weight(1f))
             StatMiniCard("إنابات", requests.size.toString(), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-            StatMiniCard("المكتبة", libraryItems.size.toString(), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
         }
 
         // Section Tabs
@@ -136,7 +139,7 @@ fun AdminScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val filters = listOf("الكل", "قيد المراجعة", "موثّق", "مرفوض")
+                    val filters = listOf("الكل", "قيد المراجعة", "موثّق", "مرفوض", "برو", "مؤسس")
                     items(filters) { f ->
                         FilterChip(
                             selected = lawyerFilter == f,
@@ -529,13 +532,13 @@ fun AdminScreen(
 
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Button(
-                                            onClick = { FirebaseRepository.updateSubscriptionStatus(sub.id, "APPROVED") {} },
+                                            onClick = { FirebaseRepository.updateSubscriptionStatus(sub.id, "APPROVED", sub.ownerId) {} },
                                             colors = ButtonDefaults.buttonColors(containerColor = VerifiedGreen),
                                             modifier = Modifier.weight(1f),
                                             shape = RoundedCornerShape(8.dp)
                                         ) { Text("تفعيل", fontSize = 12.sp, color = Color.White) }
                                         OutlinedButton(
-                                            onClick = { FirebaseRepository.updateSubscriptionStatus(sub.id, "REJECTED") {} },
+                                            onClick = { FirebaseRepository.updateSubscriptionStatus(sub.id, "REJECTED", sub.ownerId) {} },
                                             modifier = Modifier.weight(1f),
                                             shape = RoundedCornerShape(8.dp)
                                         ) { Text("رفض", fontSize = 12.sp, color = Color.Red) }

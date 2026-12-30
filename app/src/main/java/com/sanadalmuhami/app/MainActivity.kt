@@ -69,9 +69,15 @@ private enum class AppTab(val label: String, val icon: ImageVector) {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val prefs = getSharedPreferences("sanad_prefs", MODE_PRIVATE)
         setContent {
             val systemDark = isSystemInDarkTheme()
-            var isDarkTheme by remember { mutableStateOf(systemDark) }
+            var isDarkTheme by remember {
+                mutableStateOf(
+                    if (prefs.contains("is_dark_theme")) prefs.getBoolean("is_dark_theme", systemDark)
+                    else systemDark
+                )
+            }
 
             SanadAlMuhamiTheme(darkTheme = isDarkTheme) {
                 var showSplash by remember { mutableStateOf(true) }
@@ -93,7 +99,11 @@ class MainActivity : ComponentActivity() {
                     } else {
                         SanadApp(
                             isDarkTheme = isDarkTheme,
-                            onToggleTheme = { isDarkTheme = !isDarkTheme }
+                            onToggleTheme = {
+                                val next = !isDarkTheme
+                                isDarkTheme = next
+                                prefs.edit().putBoolean("is_dark_theme", next).apply()
+                            }
                         )
                     }
                 }
@@ -383,9 +393,16 @@ private fun SanadApp(
                         },
                         onRefresh = { refreshKey++ }
                     )
-                    AppTab.REGISTER.name -> RegisterScreen(
-                        onSubmitted = { name -> registeredName = name }
-                    )
+                    AppTab.REGISTER.name -> {
+                        val currentUid = FirebaseRepository.currentUser()?.uid
+                        val myLawyer = if (currentUid != null) {
+                            lawyers.firstOrNull { it.ownerId == currentUid }
+                        } else null
+                        RegisterScreen(
+                            existingLawyer = myLawyer,
+                            onSubmitted = { name -> registeredName = name }
+                        )
+                    }
                     AppTab.PROFILE.name -> ProfileScreen(
                         registeredName = registeredName,
                         lawyers = lawyers,

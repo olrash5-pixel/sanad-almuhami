@@ -146,3 +146,28 @@ fun ProBadge(label: String = "برو") {
         )
     }
 }
+
+@Composable
+fun FounderBadge(label: String = "مؤسس") {
+    Row(
+        modifier = Modifier
+            .background(Color(0xFF3E2723), shape = RoundedCornerShape(50))
+            .border(width = 0.8.dp, color = WarmGold, shape = RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "★",
+            color = WarmGold,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        Spacer(modifier = Modifier.width(3.dp))
+        Text(
+            text = label,
+            color = Color(0xFFFFF8E1),
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}

@@ -357,18 +357,105 @@ fun ProfileScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("اختر الباقة المناسبة:", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("برو شهري", "برو سنوي", "مكتب قانوني").forEach { plan ->
-                            FilterChip(
-                                selected = selectedPlan == plan,
-                                onClick = { selectedPlan = plan },
-                                label = { Text(plan, fontSize = 11.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = WarmGold,
-                                    selectedLabelColor = Color.White
+                    val plans = listOf(
+                        Triple("برو شهري", "10,000", "شهرياً"),
+                        Triple("برو سنوي", "90,000", "وفر 25%"),
+                        Triple("مكتب قانوني", "25,000", "شهرياً")
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        plans.forEach { (plan, priceNum, note) ->
+                            val isSelected = selectedPlan == plan
+                            val isSavings = note.contains("وفر")
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { selectedPlan = plan },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isSelected) WarmGold.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(
+                                    width = if (isSelected) 2.dp else 1.dp,
+                                    color = if (isSelected) WarmGold else MaterialTheme.colorScheme.outline
                                 )
-                            )
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Text(
+                                        text = plan,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.Bottom,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = priceNum,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
+                                            letterSpacing = 0.5.sp,
+                                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                            color = if (isSelected) Color(0xFFB8860B) else WarmGold,
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            text = "ج.س",
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                            modifier = Modifier.padding(bottom = 2.dp),
+                                            maxLines = 1
+                                        )
+                                    }
+                                    if (isSavings) {
+                                        Surface(
+                                            color = VerifiedGreen,
+                                            shape = RoundedCornerShape(50),
+                                            border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.65f)),
+                                            shadowElevation = 2.dp
+                                        ) {
+                                            Text(
+                                                text = "★ $note",
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = Color.White,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                maxLines = 1
+                                            )
+                                        }
+                                    } else {
+                                        Text(
+                                            text = note,
+                                            fontSize = 9.sp,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
                         }
+                    }
+                    Surface(
+                        color = Color(0xFF3E2723),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, WarmGold.copy(alpha = 0.7f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "★ للمؤسسين الأوائل: شهر برو مجاناً بالكامل",
+                            color = Color(0xFFFFF8E1),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
                     }
                     Text("طريقة التحويل المحلي:", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
                     Row(
