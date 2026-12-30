@@ -32,23 +32,35 @@ fun DelegationRequestsScreen(
     onAddRequest: (DelegationRequest) -> Unit
 ) {
     var selectedState by remember { mutableStateOf("الكل") }
+    var selectedLocality by remember { mutableStateOf("الكل") }
     var showAddDialog by remember { mutableStateOf(false) }
 
-    val filtered = remember(requests, selectedState) {
-        if (selectedState == "الكل") requests
-        else requests.filter { it.state == selectedState }
+    val localities = remember(selectedState) {
+        if (selectedState == "الكل") emptyList()
+        else listOf("الكل") + (SampleData.stateLocalities[selectedState] ?: emptyList())
+    }
+
+    val filtered = remember(requests, selectedState, selectedLocality) {
+        requests.filter { req ->
+            val matchesState = selectedState == "الكل" || req.state == selectedState
+            val matchesLocality = selectedLocality == "الكل" || req.city == selectedLocality
+            matchesState && matchesLocality
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(SampleData.sudanStates) { state ->
                     FilterChip(
                         selected = selectedState == state,
-                        onClick = { selectedState = state },
+                        onClick = {
+                            selectedState = state
+                            selectedLocality = "الكل"
+                        },
                         label = { Text(state, fontSize = 13.sp) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = DeepEspresso,
@@ -58,12 +70,32 @@ fun DelegationRequestsScreen(
                 }
             }
 
+            if (localities.isNotEmpty()) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(localities) { locality ->
+                        FilterChip(
+                            selected = selectedLocality == locality,
+                            onClick = { selectedLocality = locality },
+                            label = { Text(locality, fontSize = 12.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = WarmGold,
+                                selectedLabelColor = Color.White
+                            )
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+
             if (filtered.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("لا توجد طلبات إنابة في هذه الولاية حالياً", color = MutedText)
+                    Text("لا توجد طلبات إنابة في هذا الاختيار حالياً", color = MutedText)
                 }
             } else {
                 LazyColumn(
@@ -77,16 +109,16 @@ fun DelegationRequestsScreen(
             }
         }
 
-        ExtendedFloatingActionButton(
+        FloatingActionButton(
             onClick = { showAddDialog = true },
             containerColor = WarmGold,
             contentColor = Color.White,
-            icon = { Icon(Icons.Default.Add, contentDescription = "طلب جديد") },
-            text = { Text("نشر طلب إنابة", fontWeight = FontWeight.Bold) },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)
-        )
+        ) {
+            Icon(Icons.Default.Add, contentDescription = "نشر طلب إنابة")
+        }
     }
 
     if (showAddDialog) {

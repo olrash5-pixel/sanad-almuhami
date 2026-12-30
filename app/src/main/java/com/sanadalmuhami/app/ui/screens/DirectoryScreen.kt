@@ -30,17 +30,24 @@ import com.sanadalmuhami.app.ui.theme.*
 fun DirectoryScreen(lawyers: List<Lawyer>) {
     var query by remember { mutableStateOf("") }
     var selectedState by remember { mutableStateOf("الكل") }
+    var selectedLocality by remember { mutableStateOf("الكل") }
     var selectedSpecialty by remember { mutableStateOf("الكل") }
 
-    val filtered = remember(lawyers, query, selectedState, selectedSpecialty) {
+    val localities = remember(selectedState) {
+        if (selectedState == "الكل") emptyList()
+        else listOf("الكل") + (SampleData.stateLocalities[selectedState] ?: emptyList())
+    }
+
+    val filtered = remember(lawyers, query, selectedState, selectedLocality, selectedSpecialty) {
         lawyers.filter { lawyer ->
             val matchesState = selectedState == "الكل" || lawyer.state == selectedState
+            val matchesLocality = selectedLocality == "الكل" || lawyer.city == selectedLocality
             val matchesSpec = selectedSpecialty == "الكل" || lawyer.specialties.contains(selectedSpecialty)
             val matchesQuery = query.isBlank() ||
                 lawyer.fullName.contains(query, ignoreCase = true) ||
                 lawyer.city.contains(query, ignoreCase = true) ||
                 lawyer.courts.any { it.contains(query, ignoreCase = true) }
-            matchesState && matchesSpec && matchesQuery
+            matchesState && matchesLocality && matchesSpec && matchesQuery
         }
     }
 
@@ -64,13 +71,35 @@ fun DirectoryScreen(lawyers: List<Lawyer>) {
             items(SampleData.sudanStates) { state ->
                 FilterChip(
                     selected = selectedState == state,
-                    onClick = { selectedState = state },
+                    onClick = {
+                        selectedState = state
+                        selectedLocality = "الكل"
+                    },
                     label = { Text(state, fontSize = 12.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = DeepEspresso,
                         selectedLabelColor = Color.White
                     )
                 )
+            }
+        }
+
+        if (localities.isNotEmpty()) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(localities) { locality ->
+                    FilterChip(
+                        selected = selectedLocality == locality,
+                        onClick = { selectedLocality = locality },
+                        label = { Text(locality, fontSize = 12.sp) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = WarmGold,
+                            selectedLabelColor = Color.White
+                        )
+                    )
+                }
             }
         }
 
