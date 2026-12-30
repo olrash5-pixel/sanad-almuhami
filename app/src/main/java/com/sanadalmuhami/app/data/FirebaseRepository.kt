@@ -213,6 +213,8 @@ object FirebaseRepository {
                         isFounder = doc.getBoolean("isFounder") ?: false,
                         verificationStatus = status,
                         completedDelegations = (doc.getLong("completedDelegations") ?: 0L).toInt(),
+                        ratingSum = doc.getDouble("ratingSum") ?: 0.0,
+                        ratingCount = (doc.getLong("ratingCount") ?: 0L).toInt(),
                         ownerId = doc.getString("ownerId") ?: ""
                     )
                 }
@@ -670,6 +672,23 @@ object FirebaseRepository {
     fun updateLawyerFounder(lawyerId: String, isFounder: Boolean) {
         if (lawyerId.isBlank() || lawyerId in setOf("1", "2", "3", "4")) return
         db.collection("lawyers").document(lawyerId).update("isFounder", isFounder)
+    }
+
+    fun rateLawyer(lawyerId: String, stars: Int, onComplete: (Boolean) -> Unit) {
+        if (lawyerId.isBlank() || lawyerId in setOf("1", "2", "3", "4") || stars !in 1..5) {
+            onComplete(false)
+            return
+        }
+        db.collection("lawyers")
+            .document(lawyerId)
+            .update(
+                mapOf(
+                    "ratingSum" to com.google.firebase.firestore.FieldValue.increment(stars.toDouble()),
+                    "ratingCount" to com.google.firebase.firestore.FieldValue.increment(1L)
+                )
+            )
+            .addOnSuccessListener { onComplete(true) }
+            .addOnFailureListener { onComplete(false) }
     }
 
     // ---- بيانات حسابات التحويل المحلي (app_config/payment) ----

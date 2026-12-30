@@ -62,6 +62,7 @@ fun ProfileScreen(
     var isAuthLoading by remember { mutableStateOf(false) }
     var showAdminDialog by remember { mutableStateOf(false) }
     var showSupportDialog by remember { mutableStateOf(false) }
+    var showPrivacyDialog by remember { mutableStateOf(false) }
     var ticketType by remember { mutableStateOf("اقتراح") }
     var ticketMessage by remember { mutableStateOf("") }
     var rejectTargetLawyer by remember { mutableStateOf<Lawyer?>(null) }
@@ -349,6 +350,20 @@ fun ProfileScreen(
             Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = WarmGold)
             Spacer(modifier = Modifier.width(8.dp))
             Text("الاقتراحات والشكاوى • تواصل مع الإدارة", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+        }
+
+        // Privacy Policy & Terms of Use
+        OutlinedButton(
+            onClick = { showPrivacyDialog = true },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Text(
+                "سياسة الخصوصية وشروط الاستخدام",
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold
+            )
         }
 
         // Admin Review Panel Button — ONLY visible to Admin accounts
@@ -871,6 +886,74 @@ fun ProfileScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showEditNameDialog = false }) { Text("إلغاء") }
+            }
+        )
+    }
+
+    if (showPrivacyDialog) {
+        AlertDialog(
+            onDismissRequest = { showPrivacyDialog = false },
+            title = {
+                Text(
+                    "سياسة الخصوصية وشروط الاستخدام",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 400.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        "يمثّل استخدامك لتطبيق «سند المحامي» موافقة صريحة على هذه السياسة والشروط، بوصفه منصة تقنية مهنية مخصّصة حصراً للمحامين المزاولين في جمهورية السودان لتيسير التواصل المهني، وتنسيق الإنابات القانونية، وإتاحة الدليل والمكتبة القانونية.",
+                        fontSize = 12.5.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text("1. البيانات التي نجمعها:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WarmGold)
+                    Text(
+                        "• بيانات المصادقة عبر حساب Google (الاسم والبريد الإلكتروني).\n• بيانات القيد المهني التي يُدخلها المحامي طوعاً (الولاية، المحلية، المحاكم، التخصص، ورقم التواصل).\n• سجل التفاعلات داخل التطبيق (طلبات الإنابة، التعليقات، وأجندة الجلسات الخاصة).",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+                    )
+                    Text("2. الخصوصية وحماية صور الوثائق:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WarmGold)
+                    Text(
+                        "• تُستخدم صورة بطاقة المحاماة للتحقق من الصفة المهنية حصراً، وتُحذف تلقائياً من قاعدة البيانات فور قبول التوثيق.\n• تُحذف صورة إيصال التحويل البنكي تلقائياً فور البتّ في طلب الترقية.\n• لا نبيع بيانات المستخدمين أو نشاركها مع أي جهة إعلانية أو طرف ثالث خارج نطاق تشغيل المنصة.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+                    )
+                    Text("3. سياسة الاشتراكات والمدفوعات والاسترداد:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WarmGold)
+                    Text(
+                        "• التسجيل الأساسي وتصفح الدليل وطلبات الإنابة متاح مجاناً.\n• تُفعَّل الباقات المدفوعة (برو شهري، برو سنوي، مكتب قانوني) يدوياً بعد التحقق من إيصال التحويل الفعلي ومطابقته للمدة والمبلغ.\n• المبالغ المدفوعة مقابل الباقات المفعّلة غير قابلة للاسترداد بعد التفعيل، ما لم يثبت خطأ تقني من الإدارة أو تحويل مكرر.\n• تحتفظ الإدارة بحق تعديل أسعار الباقات أو مزاياها مستقبلاً دون المساس بالفترات المفعّلة مسبقاً.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+                    )
+                    Text("4. حقوق الملكية الفكرية والنماذج الذكية:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WarmGold)
+                    Text(
+                        "• جميع حقوق التصميم والبرمجة والاسم التجاري والشعار مملوكة حصراً لتطبيق «سند المحامي».\n• النماذج الذكية (برو) متاحة للاستخدام المهني الشخصي للمشترك فقط، ويُحظر إعادة بيعها أو نشرها أو مشاركة روابطها للعامة أو لغير المشتركين.\n• تُقدَّم النماذج كمساعدات صياغة مرجعية، وتقع مسؤولية مراجعتها وتكييفها قانونياً مع كل واقعة على عاتق المحامي المستخدم.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+                    )
+                    Text("5. شروط الاستخدام المهني وإخلاء المسؤولية:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WarmGold)
+                    Text(
+                        "• يُحظر انتحال صفة محامٍ، أو تقديم بيانات غير صحيحة، أو استخدام التطبيق لأي غرض غير مهني أو مسيء.\n• يحق للإدارة حظر أي حساب مخالف فوراً مع الاحتفاظ بسجله الداخلي.\n• التطبيق وسيط تقني للتنسيق فقط، ولا يُعد طرفاً أو ضامناً في الاتفاقات المالية أو الأتعاب أو النتائج القضائية بين المحامين.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+                    )
+                    Text("6. التعديلات والتواصل والشكاوى:", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WarmGold)
+                    Text(
+                        "يجوز تحديث هذه السياسة من وقت لآخر مع إشعار المستخدمين داخل التطبيق. لأي استفسار أو طلب تعديل أو بلاغ عن مخالفة، يرجى التواصل عبر زر «الاقتراحات والشكاوى».",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPrivacyDialog = false }) {
+                    Text("موافق / إغلاق", fontWeight = FontWeight.Bold, color = WarmGold)
+                }
             }
         )
     }

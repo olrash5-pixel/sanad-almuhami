@@ -27,6 +27,8 @@ data class Lawyer(
     val isFounder: Boolean = false,
     val verificationStatus: VerificationStatus = VerificationStatus.VERIFIED,
     val completedDelegations: Int = 0,
+    val ratingSum: Double = 0.0,
+    val ratingCount: Int = 0,
     val ownerId: String = ""
 )
 
