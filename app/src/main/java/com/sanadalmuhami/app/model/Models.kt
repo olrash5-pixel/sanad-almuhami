@@ -43,5 +43,15 @@ data class LegalResource(
     val category: String,
     val summary: String,
     val fileType: String = "PDF",
-    val isFree: Boolean = true
+    val isFree: Boolean = true,
+    val url: String = ""
+)
+
+data class SessionReminder(
+    val id: String,
+    val caseTitle: String,
+    val court: String,
+    val date: String,
+    val time: String,
+    val notes: String = ""
 )

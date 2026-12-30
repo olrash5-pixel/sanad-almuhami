@@ -12,6 +12,8 @@ import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.storage.FirebaseStorage
 import com.sanadalmuhami.app.model.DelegationRequest
 import com.sanadalmuhami.app.model.Lawyer
+import com.sanadalmuhami.app.model.LegalResource
+import com.sanadalmuhami.app.model.SessionReminder
 import com.sanadalmuhami.app.model.VerificationStatus
 
 object FirebaseRepository {
@@ -207,6 +209,109 @@ object FirebaseRepository {
                 }
         } else {
             saveLawyerDoc("")
+        }
+    }
+
+    // ---- المكتبة القانونية (legal_library) ----
+    fun listenToLibrary(
+        onResult: (List<LegalResource>) -> Unit
+    ): ListenerRegistration {
+        return db.collection("legal_library")
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null || snapshot.isEmpty) {
+                    onResult(SampleData.sampleLibraryItems)
+                    return@addSnapshotListener
+                }
+                val list = snapshot.documents.mapNotNull { doc ->
+                    val title = doc.getString("title") ?: return@mapNotNull null
+                    LegalResource(
+                        id = doc.id,
+                        title = title,
+                        category = doc.getString("category") ?: "قوانين سودانية",
+                        summary = doc.getString("summary") ?: "",
+                        fileType = doc.getString("fileType") ?: "PDF",
+                        isFree = doc.getBoolean("isFree") ?: true,
+                        url = doc.getString("url") ?: ""
+                    )
+                }
+                onResult(if (list.isEmpty()) SampleData.sampleLibraryItems else list)
+            }
+    }
+
+    fun addLibraryResource(
+        resource: LegalResource,
+        onComplete: (Boolean) -> Unit
+    ) {
+        val data = hashMapOf(
+            "title" to resource.title,
+            "category" to resource.category,
+            "summary" to resource.summary,
+            "fileType" to resource.fileType,
+            "isFree" to resource.isFree,
+            "url" to resource.url,
+            "ownerId" to (auth.currentUser?.uid ?: "guest"),
+            "createdAt" to System.currentTimeMillis()
+        )
+        db.collection("legal_library")
+            .add(data)
+            .addOnSuccessListener { onComplete(true) }
+            .addOnFailureListener { onComplete(false) }
+    }
+
+    // ---- أجندة الجلسات والتذكيرات (sessions) ----
+    fun listenToSessions(
+        onResult: (List<SessionReminder>) -> Unit
+    ): ListenerRegistration {
+        return db.collection("sessions")
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null || snapshot.isEmpty) {
+                    onResult(SampleData.sampleSessions)
+                    return@addSnapshotListener
+                }
+                val uid = auth.currentUser?.uid
+                val list = snapshot.documents.mapNotNull { doc ->
+                    val owner = doc.getString("ownerId")
+                    if (uid != null && owner != null && owner != uid && owner != "guest") {
+                        return@mapNotNull null
+                    }
+                    val title = doc.getString("caseTitle") ?: return@mapNotNull null
+                    SessionReminder(
+                        id = doc.id,
+                        caseTitle = title,
+                        court = doc.getString("court") ?: "",
+                        date = doc.getString("date") ?: "",
+                        time = doc.getString("time") ?: "",
+                        notes = doc.getString("notes") ?: ""
+                    )
+                }
+                onResult(if (list.isEmpty()) SampleData.sampleSessions else list)
+            }
+    }
+
+    fun addSession(
+        session: SessionReminder,
+        onComplete: (Boolean) -> Unit
+    ) {
+        val data = hashMapOf(
+            "caseTitle" to session.caseTitle,
+            "court" to session.court,
+            "date" to session.date,
+            "time" to session.time,
+            "notes" to session.notes,
+            "ownerId" to (auth.currentUser?.uid ?: "guest"),
+            "createdAt" to System.currentTimeMillis()
+        )
+        db.collection("sessions")
+            .add(data)
+            .addOnSuccessListener { onComplete(true) }
+            .addOnFailureListener { onComplete(false) }
+    }
+
+    fun deleteSession(sessionId: String) {
+        if (!sessionId.startsWith("s")) {
+            db.collection("sessions").document(sessionId).delete()
         }
     }
 }

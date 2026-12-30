@@ -227,4 +227,23 @@ object SampleData {
             summary = "مجموعة من المبادئ المهمة الصادرة عن المحكمة العليا في المنازعات المدنية والعقارية."
         )
     )
+
+    val sampleSessions = listOf(
+        com.sanadalmuhami.app.model.SessionReminder(
+            id = "s1",
+            caseTitle = "دعوى مطالبة مالية رقم 104/2026",
+            court = "محكمة بورتسودان الجزئية",
+            date = "الأحد 2027-01-03",
+            time = "10:00 ص",
+            notes = "مرافعة ختامية وتجهيز حافظة المستندات."
+        ),
+        com.sanadalmuhami.app.model.SessionReminder(
+            id = "s2",
+            caseTitle = "نزاع عقاري - حي المطار",
+            court = "محكمة عطبرة الجزئية",
+            date = "الثلاثاء 2027-01-05",
+            time = "09:30 ص",
+            notes = "سماع شهود المدعي."
+        )
+    )
 }

@@ -6,8 +6,10 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Balance
 import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.People
@@ -21,7 +23,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sanadalmuhami.app.data.FirebaseRepository
 import com.sanadalmuhami.app.data.SampleData
+import com.sanadalmuhami.app.ui.screens.AgendaScreen
 import com.sanadalmuhami.app.ui.screens.DelegationRequestsScreen
 import com.sanadalmuhami.app.ui.screens.DirectoryScreen
 import com.sanadalmuhami.app.ui.screens.LibraryScreen
@@ -100,20 +104,24 @@ private fun SplashScreen() {
 @Composable
 private fun SanadApp() {
     var currentTab by remember { mutableStateOf(AppTab.REQUESTS) }
+    var showAgenda by remember { mutableStateOf(false) }
+
     var requests by remember { mutableStateOf(SampleData.sampleRequests) }
     var lawyers by remember { mutableStateOf(SampleData.sampleLawyers) }
+    var libraryItems by remember { mutableStateOf(SampleData.sampleLibraryItems) }
+    var sessions by remember { mutableStateOf(SampleData.sampleSessions) }
     var registeredName by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(Unit) {
-        val reqListener = com.sanadalmuhami.app.data.FirebaseRepository.listenToDelegationRequests {
-            requests = it
-        }
-        val lawyerListener = com.sanadalmuhami.app.data.FirebaseRepository.listenToLawyers {
-            lawyers = it
-        }
+        val reqListener = FirebaseRepository.listenToDelegationRequests { requests = it }
+        val lawyerListener = FirebaseRepository.listenToLawyers { lawyers = it }
+        val libListener = FirebaseRepository.listenToLibrary { libraryItems = it }
+        val sessionListener = FirebaseRepository.listenToSessions { sessions = it }
         onDispose {
             reqListener.remove()
             lawyerListener.remove()
+            libListener.remove()
+            sessionListener.remove()
         }
     }
 
@@ -122,15 +130,37 @@ private fun SanadApp() {
             TopAppBar(
                 title = {
                     Text(
-                        text = when (currentTab) {
-                            AppTab.REQUESTS -> "سند المحامي • الإنابات"
-                            AppTab.DIRECTORY -> "دليل المحامين"
-                            AppTab.LIBRARY -> "المكتبة القانونية"
-                            AppTab.REGISTER -> "التسجيل والتوثيق"
-                            AppTab.PROFILE -> "حسابي"
+                        text = if (showAgenda) {
+                            "أجندة الجلسات والتذكيرات"
+                        } else {
+                            when (currentTab) {
+                                AppTab.REQUESTS -> "سند المحامي • الإنابات"
+                                AppTab.DIRECTORY -> "دليل المحامين"
+                                AppTab.LIBRARY -> "المكتبة القانونية"
+                                AppTab.REGISTER -> "التسجيل والتوثيق"
+                                AppTab.PROFILE -> "حسابي"
+                            }
                         },
                         fontWeight = FontWeight.Bold
                     )
+                },
+                navigationIcon = {
+                    if (showAgenda) {
+                        IconButton(onClick = { showAgenda = false }) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = "رجوع", tint = Color.White)
+                        }
+                    }
+                },
+                actions = {
+                    if (!showAgenda) {
+                        IconButton(onClick = { showAgenda = true }) {
+                            Icon(
+                                Icons.Default.EventNote,
+                                contentDescription = "أجندة الجلسات",
+                                tint = WarmGold
+                            )
+                        }
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = DeepEspresso,
@@ -139,41 +169,63 @@ private fun SanadApp() {
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = Color.White) {
-                AppTab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = currentTab == tab,
-                        onClick = { currentTab = tab },
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = DeepEspresso,
-                            selectedTextColor = DeepEspresso,
-                            indicatorColor = WarmGold.copy(alpha = 0.25f)
+            if (!showAgenda) {
+                NavigationBar(containerColor = Color.White) {
+                    AppTab.entries.forEach { tab ->
+                        NavigationBarItem(
+                            selected = currentTab == tab,
+                            onClick = { currentTab = tab },
+                            icon = { Icon(tab.icon, contentDescription = tab.label) },
+                            label = { Text(tab.label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = DeepEspresso,
+                                selectedTextColor = DeepEspresso,
+                                indicatorColor = WarmGold.copy(alpha = 0.25f)
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
     ) { paddingValues ->
         Box(modifier = Modifier.padding(paddingValues)) {
-            when (currentTab) {
-                AppTab.REQUESTS -> DelegationRequestsScreen(
-                    requests = requests,
-                    onAddRequest = { newReq ->
-                        requests = listOf(newReq) + requests
-                        com.sanadalmuhami.app.data.FirebaseRepository.addDelegationRequest(newReq) {}
+            if (showAgenda) {
+                AgendaScreen(
+                    sessions = sessions,
+                    onAddSession = { newSession ->
+                        sessions = listOf(newSession) + sessions
+                        FirebaseRepository.addSession(newSession) {}
+                    },
+                    onDeleteSession = { id ->
+                        sessions = sessions.filterNot { it.id == id }
+                        FirebaseRepository.deleteSession(id)
                     }
                 )
-                AppTab.DIRECTORY -> DirectoryScreen(lawyers = lawyers)
-                AppTab.LIBRARY -> LibraryScreen(items = SampleData.sampleLibraryItems)
-                AppTab.REGISTER -> RegisterScreen(
-                    onSubmitted = { name -> registeredName = name }
-                )
-                AppTab.PROFILE -> ProfileScreen(
-                    registeredName = registeredName,
-                    lawyers = lawyers
-                )
+            } else {
+                when (currentTab) {
+                    AppTab.REQUESTS -> DelegationRequestsScreen(
+                        requests = requests,
+                        onAddRequest = { newReq ->
+                            requests = listOf(newReq) + requests
+                            FirebaseRepository.addDelegationRequest(newReq) {}
+                        }
+                    )
+                    AppTab.DIRECTORY -> DirectoryScreen(lawyers = lawyers)
+                    AppTab.LIBRARY -> LibraryScreen(
+                        items = libraryItems,
+                        onAddResource = { newRes ->
+                            libraryItems = listOf(newRes) + libraryItems
+                            FirebaseRepository.addLibraryResource(newRes) {}
+                        }
+                    )
+                    AppTab.REGISTER -> RegisterScreen(
+                        onSubmitted = { name -> registeredName = name }
+                    )
+                    AppTab.PROFILE -> ProfileScreen(
+                        registeredName = registeredName,
+                        lawyers = lawyers
+                    )
+                }
             }
         }
     }
