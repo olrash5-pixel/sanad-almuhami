@@ -168,6 +168,7 @@ object SampleData {
 
     val libraryCategories = listOf(
         "الكل",
+        "نماذج ذكية (برو)",
         "قوانين سودانية",
         "نماذج عقود",
         "عرائض ومذكرات",
@@ -394,6 +395,86 @@ object SampleData {
             summary = "مجموعة مختارة من الأحكام والسوابق القضائية السودانية وتطور النظام القضائي.",
             fileType = "PDF",
             url = "http://www.arabwomenorg.org/Content/IlluminatedSignsStudies/sudan.pdf"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "tpl1",
+            title = "طلب اطلاع وتصوير مستندات وإعلان المتحري وتحديد جلسة (جنائي)",
+            category = "نماذج ذكية (برو)",
+            summary = "نموذج جاهز وقابل للتعديل بصيغة Google Docs للمحامين في القضايا الجنائية.",
+            fileType = "Docs",
+            url = "https://docs.google.com/document/d/1XCUcTo-zZUyjvBpfsTkTs4YtYT0tRbvzLXJndzGQd64/edit?usp=drivesdk"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "tpl2",
+            title = "إنذار قانوني (استلام منقولات وإخلاء مسؤولية)",
+            category = "نماذج ذكية (برو)",
+            summary = "صيغة إنذار قانوني رسمي لاستلام منقولات وإخلاء المسؤولية.",
+            fileType = "Docs",
+            url = "https://docs.google.com/document/d/1m5WB1gtY91Nh8zLj8CciqK43XuFSIPpKhKrk_iQgPWc/edit?usp=drivesdk"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "tpl3",
+            title = "عقد إيجار (مع بند الزيادة السنوية والصيانة والتوثيق)",
+            category = "نماذج ذكية (برو)",
+            summary = "نموذج عقد إيجار متكامل يشمل بنود الزيادة السنوية والصيانة والتوثيق.",
+            fileType = "Docs",
+            url = "https://docs.google.com/document/d/1tnPyhfXnwEk7XbFFw_ZJ03QvVyh-tuZCifRZ2UYB-_M/edit?usp=drivesdk"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "tpl4",
+            title = "مذكرة استئناف جنائي (شق العقوبة والحق الخاص والكفالة)",
+            category = "نماذج ذكية (برو)",
+            summary = "مذكرة استئناف جنائي شاملة لشق العقوبة والحق الخاص وطلب الكفالة.",
+            fileType = "Docs",
+            url = "https://docs.google.com/document/d/1NGZLb-JQ0O4f2tF2epzDMtZm5Jz0h2oVJFweJeBz0Ls/edit?usp=drivesdk"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "tpl5",
+            title = "طلب إذن مراجعة إداري (المحكمة القومية العليا)",
+            category = "نماذج ذكية (برو)",
+            summary = "نموذج طلب إذن مراجعة إداري مقدم للمحكمة القومية العليا.",
+            fileType = "Docs",
+            url = "https://docs.google.com/document/d/1JZxPnimXwUPR9sTE5btszF8OWUAPaT--DZzik-ZSiPw/edit?usp=drivesdk"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "tpl6",
+            title = "عريضة دعوى إخلاء لفشل في سداد الأجرة (مدني)",
+            category = "نماذج ذكية (برو)",
+            summary = "نموذج عريضة دعوى إخلاء مدنية بسبب الإخلال بسداد الأجرة.",
+            fileType = "Docs",
+            url = "https://docs.google.com/document/d/1NNIdBZFCXllPxoEiHbQPk5yM3eiWxhpXKV5HMDbUBPk/edit?usp=drivesdk"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "tpl7",
+            title = "مذكرة الرد على الدعوى (مدني - الدفوع القانونية والموضوعية)",
+            category = "نماذج ذكية (برو)",
+            summary = "مذكرة رد مدنية منظمة تشمل الدفوع القانونية والموضوعية.",
+            fileType = "Docs",
+            url = "https://docs.google.com/document/d/11MdXjArQKGf4gWju_EDXsmfKDepge1K8YrzsEcUTqCo/edit?usp=drivesdk"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "tpl8",
+            title = "طلب معارضة في حكم غيابي (أحوال شخصية)",
+            category = "نماذج ذكية (برو)",
+            summary = "نموذج طلب معارضة في حكم غيابي أمام محاكم الأحوال الشخصية.",
+            fileType = "Docs",
+            url = "https://docs.google.com/document/d/1i3LRKNRaBJ5bYJMsWuu__KKyt7ABLIIDlBgCyKUCF28/edit?usp=drivesdk"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "tpl9",
+            title = "مذكرة استئناف أحوال شخصية (نفقة)",
+            category = "نماذج ذكية (برو)",
+            summary = "نموذج مذكرة استئناف في قضايا النفقة والأحوال الشخصية.",
+            fileType = "Docs",
+            url = "https://docs.google.com/document/d/1JthQWWI5Og-TzSbHSsIGhiOodt9vVWnmlFMJ2KweYCY/edit?usp=drivesdk"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "tpl10",
+            title = "مذكرة طعن بالنقض (المحكمة القومية العليا - مدني)",
+            category = "نماذج ذكية (برو)",
+            summary = "نموذج مذكرة طعن بالنقض أمام المحكمة القومية العليا (الدائرة المدنية).",
+            fileType = "Docs",
+            url = "https://docs.google.com/document/d/1Va3CXG5lUBm-3Peild1H1PIAHlLNfN9jYfQ9hWHPzjI/edit?usp=drivesdk"
         )
     )
 

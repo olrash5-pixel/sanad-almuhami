@@ -435,6 +435,13 @@ object FirebaseRepository {
         }
     }
 
+    data class AnnouncementData(
+        val text: String = "",
+        val imageBase64: String = "",
+        val imageUrl: String = "",
+        val isMarquee: Boolean = true
+    )
+
     fun listenToAnnouncement(onResult: (String) -> Unit): ListenerRegistration {
         return db.collection("app_config")
             .document("announcement")
@@ -443,9 +450,33 @@ object FirebaseRepository {
             }
     }
 
-    fun setAnnouncement(text: String, onComplete: (Boolean) -> Unit) {
+    fun listenToAnnouncementData(onResult: (AnnouncementData) -> Unit): ListenerRegistration {
+        return db.collection("app_config")
+            .document("announcement")
+            .addSnapshotListener { snapshot, _ ->
+                onResult(
+                    AnnouncementData(
+                        text = snapshot?.getString("text") ?: "",
+                        imageBase64 = snapshot?.getString("imageBase64") ?: "",
+                        imageUrl = snapshot?.getString("imageUrl") ?: "",
+                        isMarquee = snapshot?.getBoolean("isMarquee") ?: true
+                    )
+                )
+            }
+    }
+
+    fun setAnnouncement(
+        text: String,
+        imageBase64: String = "",
+        imageUrl: String = "",
+        isMarquee: Boolean = true,
+        onComplete: (Boolean) -> Unit
+    ) {
         val data = hashMapOf(
             "text" to text.trim(),
+            "imageBase64" to imageBase64,
+            "imageUrl" to imageUrl.trim(),
+            "isMarquee" to isMarquee,
             "updatedAt" to System.currentTimeMillis()
         )
         db.collection("app_config")

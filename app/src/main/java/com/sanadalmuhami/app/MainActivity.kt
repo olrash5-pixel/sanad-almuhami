@@ -17,6 +17,10 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -181,6 +185,7 @@ private fun SanadApp(
     var libraryItems by remember { mutableStateOf(SampleData.sampleLibraryItems) }
     var sessions by remember { mutableStateOf(SampleData.sampleSessions) }
     var announcement by remember { mutableStateOf("") }
+    var announcementData by remember { mutableStateOf(FirebaseRepository.AnnouncementData()) }
     var appVisits by remember { mutableLongStateOf(0L) }
     var registeredName by remember { mutableStateOf<String?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
@@ -209,7 +214,10 @@ private fun SanadApp(
         val lawyerListener = FirebaseRepository.listenToLawyers { lawyers = it }
         val libListener = FirebaseRepository.listenToLibrary { libraryItems = it }
         val sessionListener = FirebaseRepository.listenToSessions { sessions = it }
-        val annListener = FirebaseRepository.listenToAnnouncement { announcement = it }
+        val annListener = FirebaseRepository.listenToAnnouncementData {
+            announcementData = it
+            announcement = it.text
+        }
         val visitsListener = FirebaseRepository.listenToAppVisits { appVisits = it }
         onDispose {
             reqListener.remove()
@@ -316,24 +324,105 @@ private fun SanadApp(
         }
     ) { paddingValues ->
         Column(modifier = Modifier.padding(paddingValues)) {
+            var showAnnouncementDialog by remember { mutableStateOf(false) }
+            var dismissedAnnouncement by remember { mutableStateOf("") }
+
             AnimatedVisibility(
-                visible = announcement.isNotBlank() && !showAdmin,
+                visible = announcement.isNotBlank() && announcement != dismissedAnnouncement && !showAdmin,
                 enter = expandVertically(tween(280)) + fadeIn(tween(280)),
                 exit = shrinkVertically(tween(200)) + fadeOut(tween(200))
             ) {
                 Surface(
                     color = WarmGold.copy(alpha = 0.18f),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showAnnouncementDialog = true }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(Icons.Rounded.Campaign, contentDescription = null, tint = WarmGold, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(announcement, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+                        Text(
+                            text = announcement,
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = if (announcementData.isMarquee) 1 else 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = if (announcementData.isMarquee) {
+                                Modifier
+                                    .weight(1f)
+                                    .basicMarquee(iterations = Int.MAX_VALUE)
+                            } else {
+                                Modifier.weight(1f)
+                            }
+                        )
+                        TextButton(
+                            onClick = { dismissedAnnouncement = announcement },
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                        ) {
+                            Text("إخفاء", fontSize = 11.sp, color = WarmGold, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
+            }
+
+            if (showAnnouncementDialog) {
+                val annBitmap = remember(announcementData.imageBase64) {
+                    if (announcementData.imageBase64.isNotBlank()) {
+                        runCatching {
+                            val bytes = android.util.Base64.decode(announcementData.imageBase64, android.util.Base64.DEFAULT)
+                            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                        }.getOrNull()
+                    } else null
+                }
+                AlertDialog(
+                    onDismissRequest = { showAnnouncementDialog = false },
+                    title = { Text("إعلان الإدارة", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (annBitmap != null) {
+                                androidx.compose.foundation.Image(
+                                    bitmap = annBitmap.asImageBitmap(),
+                                    contentDescription = "صورة الإعلان",
+                                    contentScale = androidx.compose.ui.layout.ContentScale.FillWidth,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = 260.dp)
+                                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                )
+                            } else if (announcementData.imageUrl.isNotBlank()) {
+                                androidx.compose.ui.viewinterop.AndroidView(
+                                    factory = { ctx ->
+                                        android.webkit.WebView(ctx).apply {
+                                            settings.loadWithOverviewMode = true
+                                            settings.useWideViewPort = true
+                                            loadUrl(announcementData.imageUrl)
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(220.dp)
+                                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                )
+                            }
+                            if (announcement.isNotBlank()) {
+                                Text(
+                                    text = announcement,
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showAnnouncementDialog = false }) {
+                            Text("إغلاق", fontWeight = FontWeight.Bold, color = WarmGold)
+                        }
+                    }
+                )
             }
 
             if (!isSubScreen) {

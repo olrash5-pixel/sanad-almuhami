@@ -58,7 +58,19 @@ fun AdminScreen(
     var rejectTarget by remember { mutableStateOf<Lawyer?>(null) }
     var rejectReason by remember { mutableStateOf("") }
     var announcementDraft by remember(currentAnnouncement) { mutableStateOf(currentAnnouncement) }
+    var annImageUrlDraft by remember { mutableStateOf("") }
+    var annImageBase64Draft by remember { mutableStateOf("") }
+    var annIsMarquee by remember { mutableStateOf(true) }
     var announcementStatus by remember { mutableStateOf<String?>(null) }
+
+    val annImagePicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            annImageBase64Draft = FirebaseRepository.compressImageToBase64(context, uri)
+            announcementStatus = if (annImageBase64Draft.isNotBlank()) "تم تجهيز الصورة ✓" else "تعذر قراءة الصورة"
+        }
+    }
     var tickets by remember { mutableStateOf<List<SupportTicket>>(emptyList()) }
     var subRequests by remember { mutableStateOf<List<SubscriptionRequest>>(emptyList()) }
     var activateTargetSub by remember { mutableStateOf<SubscriptionRequest?>(null) }
@@ -268,6 +280,27 @@ fun AdminScreen(
                         )
                     }
 
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = annIsMarquee,
+                            onClick = { annIsMarquee = true },
+                            label = { Text("شريط متحرك", fontSize = 12.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = WarmGold,
+                                selectedLabelColor = Color.Black
+                            )
+                        )
+                        FilterChip(
+                            selected = !annIsMarquee,
+                            onClick = { annIsMarquee = false },
+                            label = { Text("إعلان ثابت مع صورة", fontSize = 12.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = WarmGold,
+                                selectedLabelColor = Color.Black
+                            )
+                        )
+                    }
+
                     OutlinedTextField(
                         value = announcementDraft,
                         onValueChange = { announcementDraft = it },
@@ -276,10 +309,43 @@ fun AdminScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    if (!annIsMarquee) {
+                        OutlinedTextField(
+                            value = annImageUrlDraft,
+                            onValueChange = { annImageUrlDraft = it },
+                            label = { Text("رابط صورة عالية الدقة HD (اختياري)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedButton(
+                                onClick = { annImagePicker.launch("image/*") },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text(
+                                    if (annImageBase64Draft.isNotBlank()) "تغيير الصورة المرفقة ✓" else "رفع صورة من الهاتف",
+                                    fontSize = 12.sp
+                                )
+                            }
+                            if (annImageBase64Draft.isNotBlank()) {
+                                TextButton(onClick = { annImageBase64Draft = "" }) {
+                                    Text("إزالة", fontSize = 12.sp, color = Color.Red)
+                                }
+                            }
+                        }
+                    }
+
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = {
-                                FirebaseRepository.setAnnouncement(announcementDraft) { ok ->
+                                FirebaseRepository.setAnnouncement(
+                                    text = announcementDraft,
+                                    imageBase64 = if (annIsMarquee) "" else annImageBase64Draft,
+                                    imageUrl = if (annIsMarquee) "" else annImageUrlDraft,
+                                    isMarquee = annIsMarquee
+                                ) { ok ->
                                     announcementStatus = if (ok) "تم نشر الإعلان بنجاح ✓" else "تعذر نشر الإعلان"
                                 }
                             },
