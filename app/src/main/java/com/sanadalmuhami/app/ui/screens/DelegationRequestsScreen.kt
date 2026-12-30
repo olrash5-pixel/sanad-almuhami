@@ -411,6 +411,7 @@ private fun AddDelegationDialog(
     var date by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var details by remember { mutableStateOf("") }
+    val dialogCtx = androidx.compose.ui.platform.LocalContext.current
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -503,7 +504,7 @@ private fun AddDelegationDialog(
                                 taskType = "إنابة جديدة",
                                 date = date.trim().ifBlank { "قريباً" },
                                 details = details.trim().ifBlank { "التفاصيل عند التواصل" },
-                                requesterName = context.getSharedPreferences("sanad_prefs", android.content.Context.MODE_PRIVATE)
+                                requesterName = dialogCtx.getSharedPreferences("sanad_prefs", android.content.Context.MODE_PRIVATE)
                                     .getString("display_name", null)
                                     ?.takeIf { it.isNotBlank() }
                                     ?: FirebaseRepository.currentUser()?.displayName?.takeIf { it.isNotBlank() }
