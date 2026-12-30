@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,6 +25,7 @@ import com.sanadalmuhami.app.ui.theme.*
 
 @Composable
 fun RegisterScreen(onSubmitted: (String) -> Unit) {
+    val context = LocalContext.current
     var fullName by remember { mutableStateOf("") }
     var barNumber by remember { mutableStateOf("") }
     var state by remember { mutableStateOf("") }
@@ -173,6 +175,7 @@ fun RegisterScreen(onSubmitted: (String) -> Unit) {
                         isSaving = true
                         errorMessage = null
                         com.sanadalmuhami.app.data.FirebaseRepository.registerLawyer(
+                            context = context,
                             fullName = fullName.trim(),
                             barNumber = barNumber.trim(),
                             state = state.trim(),

@@ -18,6 +18,7 @@ data class Lawyer(
     val whatsapp: String,
     val officeAddress: String,
     val cardImageUrl: String = "",
+    val cardImageBase64: String = "",
     val rejectionReason: String = "",
     val isAvailableForDelegation: Boolean = true,
     val verificationStatus: VerificationStatus = VerificationStatus.VERIFIED,

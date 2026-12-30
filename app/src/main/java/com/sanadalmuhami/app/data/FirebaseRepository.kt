@@ -223,7 +223,34 @@ object FirebaseRepository {
             .addOnFailureListener { onComplete(false) }
     }
 
+    fun compressImageToBase64(context: Context, uri: Uri): String {
+        return runCatching {
+            val inputStream = context.contentResolver.openInputStream(uri) ?: return ""
+            val original = BitmapFactory.decodeStream(inputStream)
+            inputStream.close()
+            if (original == null) return ""
+
+            val maxDim = 800f
+            val scale = minOf(1f, maxDim / maxOf(original.width, original.height))
+            val scaled = if (scale < 1f) {
+                Bitmap.createScaledBitmap(
+                    original,
+                    (original.width * scale).toInt(),
+                    (original.height * scale).toInt(),
+                    true
+                )
+            } else {
+                original
+            }
+
+            val output = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, 60, output)
+            Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+        }.getOrDefault("")
+    }
+
     fun registerLawyer(
+        context: Context,
         fullName: String,
         barNumber: String,
         state: String,
@@ -234,50 +261,31 @@ object FirebaseRepository {
         onResult: (Boolean, String?) -> Unit
     ) {
         val sudanWa = formatSudanWhatsApp(phone)
+        val base64Card = if (cardUri != null) compressImageToBase64(context, cardUri) else ""
 
-        fun saveLawyerDoc(cardUrl: String) {
-            val data = hashMapOf(
-                "fullName" to fullName,
-                "barNumber" to barNumber,
-                "state" to state,
-                "city" to city,
-                "phone" to phone.trim(),
-                "whatsapp" to sudanWa,
-                "officeAddress" to officeAddress,
-                "courts" to emptyList<String>(),
-                "specialties" to emptyList<String>(),
-                "cardImageUrl" to cardUrl,
-                "rejectionReason" to "",
-                "ownerId" to (auth.currentUser?.uid ?: "guest"),
-                "isAvailableForDelegation" to true,
-                "verificationStatus" to VerificationStatus.PENDING.name,
-                "completedDelegations" to 0L,
-                "createdAt" to System.currentTimeMillis()
-            )
-            db.collection(COLLECTION_LAWYERS)
-                .add(data)
-                .addOnSuccessListener { onResult(true, null) }
-                .addOnFailureListener { e -> onResult(false, e.localizedMessage) }
-        }
-
-        if (cardUri != null) {
-            val ref = storage.reference.child("bar_cards/${barNumber}_${System.currentTimeMillis()}.jpg")
-            ref.putFile(cardUri)
-                .continueWithTask { task ->
-                    if (!task.isSuccessful) {
-                        throw task.exception ?: Exception("فشل رفع صورة البطاقة")
-                    }
-                    ref.downloadUrl
-                }
-                .addOnSuccessListener { downloadUri ->
-                    saveLawyerDoc(downloadUri.toString())
-                }
-                .addOnFailureListener {
-                    saveLawyerDoc("")
-                }
-        } else {
-            saveLawyerDoc("")
-        }
+        val data = hashMapOf(
+            "fullName" to fullName,
+            "barNumber" to barNumber,
+            "state" to state,
+            "city" to city,
+            "phone" to phone.trim(),
+            "whatsapp" to sudanWa,
+            "officeAddress" to officeAddress,
+            "courts" to emptyList<String>(),
+            "specialties" to emptyList<String>(),
+            "cardImageUrl" to "",
+            "cardImageBase64" to base64Card,
+            "rejectionReason" to "",
+            "ownerId" to (auth.currentUser?.uid ?: "guest"),
+            "isAvailableForDelegation" to true,
+            "verificationStatus" to VerificationStatus.PENDING.name,
+            "completedDelegations" to 0L,
+            "createdAt" to System.currentTimeMillis()
+        )
+        db.collection(COLLECTION_LAWYERS)
+            .add(data)
+            .addOnSuccessListener { onResult(true, null) }
+            .addOnFailureListener { e -> onResult(false, e.localizedMessage) }
     }
 
     // ---- المكتبة القانونية (legal_library) ----

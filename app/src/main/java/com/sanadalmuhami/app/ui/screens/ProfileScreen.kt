@@ -252,7 +252,27 @@ fun ProfileScreen(
                                     Text(lawyer.fullName, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                     Text("رقم القيد: ${lawyer.barNumber} • ${lawyer.state} - ${lawyer.city}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
 
-                                    if (lawyer.cardImageUrl.isNotBlank()) {
+                                    val cardBitmap = remember(lawyer.cardImageBase64) {
+                                        if (lawyer.cardImageBase64.isNotBlank()) {
+                                            runCatching {
+                                                val bytes = Base64.decode(lawyer.cardImageBase64, Base64.DEFAULT)
+                                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                            }.getOrNull()
+                                        } else null
+                                    }
+
+                                    if (cardBitmap != null) {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Image(
+                                            bitmap = cardBitmap.asImageBitmap(),
+                                            contentDescription = "صورة بطاقة المحاماة",
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(170.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                        )
+                                    } else if (lawyer.cardImageUrl.isNotBlank()) {
                                         Spacer(modifier = Modifier.height(6.dp))
                                         OutlinedButton(
                                             onClick = {
@@ -269,7 +289,7 @@ fun ProfileScreen(
                                         }
                                     } else {
                                         Spacer(modifier = Modifier.height(4.dp))
-                                        Text("لم تُرفع صورة البطاقة (تحقق من تفعيل Firebase Storage).", fontSize = 11.sp, color = Color(0xFFD97706))
+                                        Text("لم تُرفق صورة البطاقة بعد.", fontSize = 11.sp, color = Color(0xFFD97706))
                                     }
 
                                     Spacer(modifier = Modifier.height(8.dp))
