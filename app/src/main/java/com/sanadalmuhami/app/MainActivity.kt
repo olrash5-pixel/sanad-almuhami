@@ -101,7 +101,21 @@ private fun SplashScreen() {
 private fun SanadApp() {
     var currentTab by remember { mutableStateOf(AppTab.REQUESTS) }
     var requests by remember { mutableStateOf(SampleData.sampleRequests) }
+    var lawyers by remember { mutableStateOf(SampleData.sampleLawyers) }
     var registeredName by remember { mutableStateOf<String?>(null) }
+
+    DisposableEffect(Unit) {
+        val reqListener = com.sanadalmuhami.app.data.FirebaseRepository.listenToDelegationRequests {
+            requests = it
+        }
+        val lawyerListener = com.sanadalmuhami.app.data.FirebaseRepository.listenToLawyers {
+            lawyers = it
+        }
+        onDispose {
+            reqListener.remove()
+            lawyerListener.remove()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -146,9 +160,12 @@ private fun SanadApp() {
             when (currentTab) {
                 AppTab.REQUESTS -> DelegationRequestsScreen(
                     requests = requests,
-                    onAddRequest = { newReq -> requests = listOf(newReq) + requests }
+                    onAddRequest = { newReq ->
+                        requests = listOf(newReq) + requests
+                        com.sanadalmuhami.app.data.FirebaseRepository.addDelegationRequest(newReq) {}
+                    }
                 )
-                AppTab.DIRECTORY -> DirectoryScreen(lawyers = SampleData.sampleLawyers)
+                AppTab.DIRECTORY -> DirectoryScreen(lawyers = lawyers)
                 AppTab.LIBRARY -> LibraryScreen(items = SampleData.sampleLibraryItems)
                 AppTab.REGISTER -> RegisterScreen(
                     onSubmitted = { name -> registeredName = name }

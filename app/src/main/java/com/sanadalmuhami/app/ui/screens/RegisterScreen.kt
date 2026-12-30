@@ -32,6 +32,8 @@ fun RegisterScreen(onSubmitted: (String) -> Unit) {
     var address by remember { mutableStateOf("") }
     var cardUri by remember { mutableStateOf<Uri?>(null) }
     var submitted by remember { mutableStateOf(false) }
+    var isSaving by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -90,7 +92,7 @@ fun RegisterScreen(onSubmitted: (String) -> Unit) {
                     Spacer(modifier = Modifier.height(10.dp))
                     Text("تم إرسال طلب التوثيق بنجاح", fontWeight = FontWeight.Bold, color = DeepEspresso, fontSize = 16.sp)
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("سيتم مراجعة بطاقة المحاماة وتفعيل حسابك قريباً.", fontSize = 13.sp, color = MutedText)
+                    Text("تم حفظ بياناتك في قاعدة البيانات وسيتم مراجعتها قريباً.", fontSize = 13.sp, color = MutedText)
                 }
             }
         } else {
@@ -160,11 +162,35 @@ fun RegisterScreen(onSubmitted: (String) -> Unit) {
                 )
             }
 
+            errorMessage?.let { msg ->
+                Text(msg, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+            }
+
             Button(
+                enabled = !isSaving,
                 onClick = {
                     if (fullName.isNotBlank() && barNumber.isNotBlank() && cardSelected) {
-                        submitted = true
-                        onSubmitted(fullName.trim())
+                        isSaving = true
+                        errorMessage = null
+                        com.sanadalmuhami.app.data.FirebaseRepository.registerLawyer(
+                            fullName = fullName.trim(),
+                            barNumber = barNumber.trim(),
+                            state = state.trim(),
+                            city = city.trim(),
+                            phone = phone.trim(),
+                            officeAddress = address.trim(),
+                            cardUri = cardUri
+                        ) { ok, err ->
+                            isSaving = false
+                            if (ok) {
+                                submitted = true
+                                onSubmitted(fullName.trim())
+                            } else {
+                                errorMessage = err ?: "تعذر الإرسال، تأكد من الاتصال بالإنترنت"
+                            }
+                        }
+                    } else {
+                        errorMessage = "يرجى إدخال الاسم ورقم القيد وإرفاق صورة البطاقة."
                     }
                 },
                 modifier = Modifier
@@ -173,7 +199,11 @@ fun RegisterScreen(onSubmitted: (String) -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = DeepEspresso),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("إرسال طلب التسجيل والتوثيق", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(
+                    if (isSaving) "جاري الحفظ..." else "إرسال طلب التسجيل والتوثيق",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
             }
         }
     }

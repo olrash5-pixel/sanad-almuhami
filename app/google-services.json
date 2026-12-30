@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "154028577906",
+    "project_id": "sanad-almuhami",
+    "storage_bucket": "sanad-almuhami.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:154028577906:android:6df3dc59df1e5a720c5eeb",
+        "android_client_info": {
+          "package_name": "com.sanadalmuhami.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAzEqvdXSQ-hvxr0xweMq6nLJUB3DGH-wo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
