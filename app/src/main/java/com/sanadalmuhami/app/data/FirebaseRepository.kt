@@ -230,18 +230,30 @@ object FirebaseRepository {
 
     fun compressImageToBase64(context: Context, uri: Uri): String {
         return runCatching {
-            val inputStream = context.contentResolver.openInputStream(uri) ?: return ""
-            val original = BitmapFactory.decodeStream(inputStream)
-            inputStream.close()
-            if (original == null) return ""
+            val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, boundsOptions)
+            }
 
-            val maxDim = 800f
-            val scale = minOf(1f, maxDim / maxOf(original.width, original.height))
+            val maxDim = 720
+            var sampleSize = 1
+            while (boundsOptions.outWidth / sampleSize > maxDim * 2 ||
+                boundsOptions.outHeight / sampleSize > maxDim * 2
+            ) {
+                sampleSize *= 2
+            }
+
+            val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            val original = context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, decodeOptions)
+            } ?: return ""
+
+            val scale = minOf(1f, maxDim.toFloat() / maxOf(original.width, original.height))
             val scaled = if (scale < 1f) {
                 Bitmap.createScaledBitmap(
                     original,
-                    (original.width * scale).toInt(),
-                    (original.height * scale).toInt(),
+                    maxOf(1, (original.width * scale).toInt()),
+                    maxOf(1, (original.height * scale).toInt()),
                     true
                 )
             } else {
@@ -249,7 +261,7 @@ object FirebaseRepository {
             }
 
             val output = ByteArrayOutputStream()
-            scaled.compress(Bitmap.CompressFormat.JPEG, 60, output)
+            scaled.compress(Bitmap.CompressFormat.JPEG, 55, output)
             Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
         }.getOrDefault("")
     }
