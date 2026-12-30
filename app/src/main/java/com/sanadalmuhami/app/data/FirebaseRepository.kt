@@ -201,6 +201,7 @@ object FirebaseRepository {
                         whatsapp = formatSudanWhatsApp(doc.getString("whatsapp") ?: doc.getString("phone") ?: ""),
                         officeAddress = doc.getString("officeAddress") ?: "",
                         cardImageUrl = doc.getString("cardImageUrl") ?: "",
+                        cardImageBase64 = doc.getString("cardImageBase64") ?: "",
                         rejectionReason = doc.getString("rejectionReason") ?: "",
                         isAvailableForDelegation = doc.getBoolean("isAvailableForDelegation") ?: true,
                         verificationStatus = status,
@@ -404,26 +405,26 @@ object FirebaseRepository {
     }
 
     fun deleteSession(sessionId: String) {
-        if (!sessionId.startsWith("s")) {
+        if (sessionId !in setOf("s1", "s2")) {
             db.collection("sessions").document(sessionId).delete()
         }
     }
 
     // ---- دوال تحكم الأدمن ----
     fun deleteLawyer(lawyerId: String) {
-        if (lawyerId.length > 3) {
+        if (lawyerId !in setOf("1", "2", "3", "4")) {
             db.collection(COLLECTION_LAWYERS).document(lawyerId).delete()
         }
     }
 
     fun deleteDelegationRequest(requestId: String) {
-        if (!requestId.startsWith("r")) {
+        if (requestId !in setOf("r1", "r2", "r3")) {
             db.collection(COLLECTION_REQUESTS).document(requestId).delete()
         }
     }
 
     fun deleteLibraryResource(resourceId: String) {
-        if (!resourceId.startsWith("lib")) {
+        if (resourceId.length > 6) {
             db.collection("legal_library").document(resourceId).delete()
         }
     }
@@ -496,5 +497,24 @@ object FirebaseRepository {
 
     fun deleteSupportTicket(ticketId: String) {
         db.collection("support_tickets").document(ticketId).delete()
+    }
+
+    // ---- إحصائية عدد الزوار / فتح التطبيق (app_config/stats) ----
+    fun recordAppVisit() {
+        val data = hashMapOf<String, Any>(
+            "visits" to com.google.firebase.firestore.FieldValue.increment(1),
+            "lastVisitAt" to System.currentTimeMillis()
+        )
+        db.collection("app_config")
+            .document("stats")
+            .set(data, com.google.firebase.firestore.SetOptions.merge())
+    }
+
+    fun listenToAppVisits(onResult: (Long) -> Unit): ListenerRegistration {
+        return db.collection("app_config")
+            .document("stats")
+            .addSnapshotListener { snapshot, _ ->
+                onResult(snapshot?.getLong("visits") ?: 0L)
+            }
     }
 }

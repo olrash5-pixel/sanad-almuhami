@@ -171,12 +171,18 @@ private fun SanadApp(
     var libraryItems by remember { mutableStateOf(SampleData.sampleLibraryItems) }
     var sessions by remember { mutableStateOf(SampleData.sampleSessions) }
     var announcement by remember { mutableStateOf("") }
+    var appVisits by remember { mutableLongStateOf(0L) }
     var registeredName by remember { mutableStateOf<String?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var lastUpdatedText by remember {
         mutableStateOf(
             java.text.SimpleDateFormat("hh:mm a", java.util.Locale("ar")).format(java.util.Date())
         )
+    }
+
+    // تسجيل زيارة جديدة عند فتح التطبيق
+    LaunchedEffect(Unit) {
+        FirebaseRepository.recordAppVisit()
     }
 
     // تحديث تلقائي احتياطي كل 5 دقائق (بالإضافة للمزامنة الفورية من Firestore)
@@ -194,12 +200,14 @@ private fun SanadApp(
         val libListener = FirebaseRepository.listenToLibrary { libraryItems = it }
         val sessionListener = FirebaseRepository.listenToSessions { sessions = it }
         val annListener = FirebaseRepository.listenToAnnouncement { announcement = it }
+        val visitsListener = FirebaseRepository.listenToAppVisits { appVisits = it }
         onDispose {
             reqListener.remove()
             lawyerListener.remove()
             libListener.remove()
             sessionListener.remove()
             annListener.remove()
+            visitsListener.remove()
         }
     }
 
@@ -341,7 +349,8 @@ private fun SanadApp(
                         lawyers = lawyers,
                         requests = requests,
                         libraryItems = libraryItems,
-                        currentAnnouncement = announcement
+                        currentAnnouncement = announcement,
+                        visitsCount = appVisits
                     )
                     "AGENDA" -> AgendaScreen(
                         sessions = sessions,

@@ -1,7 +1,8 @@
 package com.sanadalmuhami.app.ui.screens
 
-import android.content.Intent
-import android.net.Uri
+import android.annotation.SuppressLint
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -10,9 +11,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoStories
-import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -20,10 +22,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.sanadalmuhami.app.data.SampleData
 import com.sanadalmuhami.app.model.LegalResource
 import com.sanadalmuhami.app.ui.theme.VerifiedGreen
@@ -38,13 +40,22 @@ fun LibraryScreen(
     onAddResource: (LegalResource) -> Unit = {},
     onRefresh: () -> Unit = {}
 ) {
-    val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("الكل") }
     var selectedItem by remember { mutableStateOf<LegalResource?>(null) }
+    var readingResource by remember { mutableStateOf<LegalResource?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+
+    // In-App Reader view (opens PDF/Web laws directly inside the app without leaving to Chrome)
+    readingResource?.let { resource ->
+        InAppDocumentReader(
+            resource = resource,
+            onBack = { readingResource = null }
+        )
+        return
+    }
 
     val filtered = remember(items, query, selectedCategory) {
         items.filter { item ->
@@ -159,21 +170,20 @@ fun LibraryScreen(
                         Spacer(modifier = Modifier.height(6.dp))
                         Button(
                             onClick = {
-                                runCatching {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(resource.url)))
-                                }
+                                readingResource = resource
+                                selectedItem = null
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("فتح / تحميل الملف", color = Color.White)
+                            Text("قراءة داخل التطبيق مباشرة", color = Color.White)
                         }
                     } else {
                         Text(
-                            text = "أضف رابط PDF أو Google Drive لهذا المرجع لتفعيله للتحميل المباشر.",
+                            text = "هذا النموذج جاهز للإضافة — يمكنك تعديله وإضافة رابطه من لوحة الإدارة أو زر +.",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                         )
@@ -194,6 +204,74 @@ fun LibraryScreen(
             onSubmit = { res ->
                 onAddResource(res)
                 showAddDialog = false
+            }
+        )
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun InAppDocumentReader(
+    resource: LegalResource,
+    onBack: () -> Unit
+) {
+    val loadUrl = remember(resource.url, resource.fileType) {
+        if (resource.fileType.equals("PDF", ignoreCase = true) && resource.url.startsWith("http")) {
+            "https://docs.google.com/gview?embedded=true&url=${android.net.Uri.encode(resource.url)}"
+        } else {
+            resource.url
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "رجوع للمكتبة",
+                        tint = WarmGold
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = resource.title,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "قارئ المكتبة الداخلي • ${resource.fileType}",
+                        fontSize = 11.sp,
+                        color = WarmGold
+                    )
+                }
+            }
+        }
+
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { ctx ->
+                WebView(ctx).apply {
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    settings.builtInZoomControls = true
+                    settings.displayZoomControls = false
+                    settings.useWideViewPort = true
+                    settings.loadWithOverviewMode = true
+                    webViewClient = WebViewClient()
+                    loadUrl(loadUrl)
+                }
             }
         )
     }

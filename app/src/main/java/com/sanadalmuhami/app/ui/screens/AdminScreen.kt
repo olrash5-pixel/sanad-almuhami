@@ -43,7 +43,8 @@ fun AdminScreen(
     lawyers: List<Lawyer>,
     requests: List<DelegationRequest>,
     libraryItems: List<LegalResource>,
-    currentAnnouncement: String
+    currentAnnouncement: String,
+    visitsCount: Long = 0L
 ) {
     val context = LocalContext.current
     var selectedSection by remember { mutableIntStateOf(0) }
@@ -77,9 +78,10 @@ fun AdminScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            StatMiniCard("الزوار", visitsCount.toString(), WarmGold, Modifier.weight(1f))
             StatMiniCard("موثّق", verifiedCount.toString(), VerifiedGreen, Modifier.weight(1f))
             StatMiniCard("مراجعة", pendingCount.toString(), WarmGold, Modifier.weight(1f))
             StatMiniCard("إنابات", requests.size.toString(), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
@@ -313,7 +315,32 @@ fun AdminScreen(
                                             fontWeight = FontWeight.Bold,
                                             color = if (ticket.type == "مخالفة" || ticket.type == "شكوى") Color.Red else WarmGold
                                         )
+                                        if (ticket.senderEmail.isNotBlank()) {
+                                            Text(
+                                                ticket.senderEmail,
+                                                fontSize = 11.sp,
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                                            )
+                                        }
                                         Text(ticket.message, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                                        if (ticket.senderEmail.isNotBlank()) {
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                            OutlinedButton(
+                                                onClick = {
+                                                    runCatching {
+                                                        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${ticket.senderEmail}")).apply {
+                                                            putExtra(Intent.EXTRA_SUBJECT, "بخصوص ${ticket.type} في تطبيق سند المحامي")
+                                                        }
+                                                        context.startActivity(intent)
+                                                    }
+                                                },
+                                                shape = RoundedCornerShape(8.dp),
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                                border = BorderStroke(1.dp, WarmGold)
+                                            ) {
+                                                Text("تواصل مع مقدم الشكوى", fontSize = 11.sp, color = WarmGold, fontWeight = FontWeight.SemiBold)
+                                            }
+                                        }
                                     }
                                     IconButton(onClick = { FirebaseRepository.deleteSupportTicket(ticket.id) }) {
                                         Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف", tint = Color.Red)

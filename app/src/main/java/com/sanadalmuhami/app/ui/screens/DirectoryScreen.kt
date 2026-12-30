@@ -50,6 +50,7 @@ fun DirectoryScreen(
 
     val filtered = remember(lawyers, query, selectedState, selectedLocality, selectedSpecialty) {
         lawyers.filter { lawyer ->
+            val isVerified = lawyer.verificationStatus == com.sanadalmuhami.app.model.VerificationStatus.VERIFIED
             val matchesState = selectedState == "الكل" || lawyer.state == selectedState
             val matchesLocality = selectedLocality == "الكل" || lawyer.city == selectedLocality
             val matchesSpec = selectedSpecialty == "الكل" || lawyer.specialties.contains(selectedSpecialty)
@@ -57,7 +58,7 @@ fun DirectoryScreen(
                 lawyer.fullName.contains(query, ignoreCase = true) ||
                 lawyer.city.contains(query, ignoreCase = true) ||
                 lawyer.courts.any { it.contains(query, ignoreCase = true) }
-            matchesState && matchesLocality && matchesSpec && matchesQuery
+            isVerified && matchesState && matchesLocality && matchesSpec && matchesQuery
         }
     }
 
