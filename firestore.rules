@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // طلبات الإنابة: القراءة للجميع (المحامين المسجلين)، الإضافة للمسجلين، التعديل/الحذف لصاحب الطلب فقط
+    match /delegation_requests/{docId} {
+      allow read: if true;
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
+    }
+
+    // المحامون: القراءة للجميع، التسجيل للمستخدم المسجل، التعديل لصاحب الحساب فقط
+    match /lawyers/{docId} {
+      allow read: if true;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null && (
+        request.auth.uid == resource.data.ownerId ||
+        request.auth.token.admin == true
+      );
+      allow delete: if request.auth != null && request.auth.token.admin == true;
+    }
+  }
+}

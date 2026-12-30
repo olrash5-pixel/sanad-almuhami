@@ -170,7 +170,10 @@ private fun SanadApp() {
                 AppTab.REGISTER -> RegisterScreen(
                     onSubmitted = { name -> registeredName = name }
                 )
-                AppTab.PROFILE -> ProfileScreen(registeredName = registeredName)
+                AppTab.PROFILE -> ProfileScreen(
+                    registeredName = registeredName,
+                    lawyers = lawyers
+                )
             }
         }
     }

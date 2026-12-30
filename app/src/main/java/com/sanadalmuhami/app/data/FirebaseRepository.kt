@@ -1,9 +1,12 @@
 package com.sanadalmuhami.app.data
 
 import android.net.Uri
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
+import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.storage.FirebaseStorage
 import com.sanadalmuhami.app.model.DelegationRequest
 import com.sanadalmuhami.app.model.Lawyer
@@ -12,9 +15,48 @@ import com.sanadalmuhami.app.model.VerificationStatus
 object FirebaseRepository {
     private val db: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
     private val storage: FirebaseStorage by lazy { FirebaseStorage.getInstance() }
+    private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
 
     private const val COLLECTION_REQUESTS = "delegation_requests"
     private const val COLLECTION_LAWYERS = "lawyers"
+
+    fun currentUser(): FirebaseUser? = auth.currentUser
+
+    fun signInWithEmail(
+        email: String,
+        password: String,
+        onResult: (Boolean, String?) -> Unit
+    ) {
+        auth.signInWithEmailAndPassword(email.trim(), password)
+            .addOnSuccessListener {
+                subscribeToGeneralAlerts()
+                onResult(true, null)
+            }
+            .addOnFailureListener { e -> onResult(false, e.localizedMessage) }
+    }
+
+    fun registerWithEmail(
+        email: String,
+        password: String,
+        onResult: (Boolean, String?) -> Unit
+    ) {
+        auth.createUserWithEmailAndPassword(email.trim(), password)
+            .addOnSuccessListener {
+                subscribeToGeneralAlerts()
+                onResult(true, null)
+            }
+            .addOnFailureListener { e -> onResult(false, e.localizedMessage) }
+    }
+
+    fun signOut() {
+        auth.signOut()
+    }
+
+    fun subscribeToGeneralAlerts() {
+        runCatching {
+            FirebaseMessaging.getInstance().subscribeToTopic("delegations_all")
+        }
+    }
 
     fun listenToDelegationRequests(
         onResult: (List<DelegationRequest>) -> Unit
@@ -65,6 +107,7 @@ object FirebaseRepository {
             "requesterCity" to request.requesterCity,
             "contactPhone" to request.contactPhone,
             "offeredFee" to (request.offeredFee ?: "حسب الاتفاق"),
+            "ownerId" to (auth.currentUser?.uid ?: "guest"),
             "createdAt" to System.currentTimeMillis()
         )
         db.collection(COLLECTION_REQUESTS)
@@ -110,6 +153,18 @@ object FirebaseRepository {
             }
     }
 
+    fun updateLawyerVerification(
+        lawyerId: String,
+        newStatus: VerificationStatus,
+        onComplete: (Boolean) -> Unit
+    ) {
+        db.collection(COLLECTION_LAWYERS)
+            .document(lawyerId)
+            .update("verificationStatus", newStatus.name)
+            .addOnSuccessListener { onComplete(true) }
+            .addOnFailureListener { onComplete(false) }
+    }
+
     fun registerLawyer(
         fullName: String,
         barNumber: String,
@@ -132,6 +187,7 @@ object FirebaseRepository {
                 "courts" to emptyList<String>(),
                 "specialties" to emptyList<String>(),
                 "cardImageUrl" to cardUrl,
+                "ownerId" to (auth.currentUser?.uid ?: "guest"),
                 "isAvailableForDelegation" to true,
                 "verificationStatus" to VerificationStatus.PENDING.name,
                 "completedDelegations" to 0L,
@@ -156,7 +212,6 @@ object FirebaseRepository {
                     saveLawyerDoc(downloadUri.toString())
                 }
                 .addOnFailureListener {
-                    // Save registration even if Storage isn't enabled yet in Firebase Console
                     saveLawyerDoc("")
                 }
         } else {
