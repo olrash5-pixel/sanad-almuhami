@@ -19,7 +19,19 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("sanadPermanent") {
+            storeFile = file("keystores/sanad-debug.keystore")
+            storePassword = "android"
+            keyAlias = "sanadkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("sanadPermanent")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
