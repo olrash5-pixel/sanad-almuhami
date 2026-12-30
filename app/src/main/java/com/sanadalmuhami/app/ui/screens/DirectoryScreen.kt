@@ -239,6 +239,11 @@ private fun LawyerCard(lawyer: Lawyer) {
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
 
+            val prefs = remember { context.getSharedPreferences("sanad_prefs", android.content.Context.MODE_PRIVATE) }
+            val currentUid = remember { com.sanadalmuhami.app.data.FirebaseRepository.currentUser()?.uid ?: "guest" }
+            val rateKey = "rated_${currentUid}_${lawyer.id}"
+            var hasRated by remember(rateKey) { mutableStateOf(prefs.getBoolean(rateKey, false)) }
+            val isSelf = currentUid != "guest" && lawyer.ownerId == currentUid
             var showRateDialog by remember { mutableStateOf(false) }
             var rateMessage by remember { mutableStateOf<String?>(null) }
 
@@ -262,18 +267,29 @@ private fun LawyerCard(lawyer: Lawyer) {
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                     )
                 }
-                TextButton(
-                    onClick = { showRateDialog = true },
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
-                ) {
-                    Text("تقييم المحامي", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WarmGold)
+                if (!isSelf) {
+                    if (hasRated) {
+                        Text(
+                            text = "تم التقييم ✓",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = VerifiedGreen
+                        )
+                    } else {
+                        TextButton(
+                            onClick = { showRateDialog = true },
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                        ) {
+                            Text("تقييم المحامي", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WarmGold)
+                        }
+                    }
                 }
             }
             rateMessage?.let { msg ->
                 Text(msg, fontSize = 11.sp, color = VerifiedGreen)
             }
 
-            if (showRateDialog) {
+            if (showRateDialog && !hasRated) {
                 AlertDialog(
                     onDismissRequest = { showRateDialog = false },
                     title = { Text("تقييم ${lawyer.fullName}", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
@@ -282,13 +298,19 @@ private fun LawyerCard(lawyer: Lawyer) {
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("اختر تقييمك المهني من 1 إلى 5 نجوم:", fontSize = 13.sp)
+                            Text("اختر تقييمك المهني من 1 إلى 5 نجوم (مرة واحدة):", fontSize = 13.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 (1..5).forEach { stars ->
                                     OutlinedButton(
                                         onClick = {
                                             com.sanadalmuhami.app.data.FirebaseRepository.rateLawyer(lawyer.id, stars) { ok ->
-                                                rateMessage = if (ok) "شكراً لك، تم تسجيل تقييمك ($stars ★) ✓" else "تعذر إرسال التقييم"
+                                                if (ok) {
+                                                    prefs.edit().putBoolean(rateKey, true).apply()
+                                                    hasRated = true
+                                                    rateMessage = "شكراً لك، تم تسجيل تقييمك ($stars ★) ✓"
+                                                } else {
+                                                    rateMessage = "تعذر إرسال التقييم"
+                                                }
                                             }
                                             showRateDialog = false
                                         },
