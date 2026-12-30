@@ -231,6 +231,10 @@ object FirebaseRepository {
             "verificationStatus" to newStatus.name,
             "rejectionReason" to if (newStatus == VerificationStatus.REJECTED) reason.trim() else ""
         )
+        if (newStatus == VerificationStatus.VERIFIED) {
+            // حذف صورة البطاقة تلقائياً بعد التوثيق لتوفير المساحة وحماية خصوصية المحامي
+            updates["cardImageBase64"] = ""
+        }
         db.collection(COLLECTION_LAWYERS)
             .document(lawyerId)
             .update(updates)
@@ -628,7 +632,12 @@ object FirebaseRepository {
     ) {
         db.collection("subscription_requests")
             .document(requestId)
-            .update("status", newStatus)
+            .update(
+                mapOf(
+                    "status" to newStatus,
+                    "receiptBase64" to "" // حذف صورة الإيصال تلقائياً لتوفير المساحة
+                )
+            )
             .addOnSuccessListener {
                 if (ownerId.isNotBlank() && ownerId != "guest") {
                     val isPro = (newStatus == "APPROVED")

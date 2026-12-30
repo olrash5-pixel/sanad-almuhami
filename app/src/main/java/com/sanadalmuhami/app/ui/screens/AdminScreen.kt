@@ -54,7 +54,7 @@ fun AdminScreen(
 ) {
     val context = LocalContext.current
     var selectedSection by remember { mutableIntStateOf(0) }
-    var lawyerFilter by remember { mutableStateOf("الكل") }
+    var lawyerFilter by remember { mutableStateOf("قيد المراجعة") }
     var rejectTarget by remember { mutableStateOf<Lawyer?>(null) }
     var rejectReason by remember { mutableStateOf("") }
     var announcementDraft by remember(currentAnnouncement) { mutableStateOf(currentAnnouncement) }
@@ -184,7 +184,11 @@ fun AdminScreen(
                                 FirebaseRepository.updateLawyerVerification(lawyer.id, VerificationStatus.PENDING) {}
                             },
                             onDelete = {
-                                FirebaseRepository.deleteLawyer(lawyer.id)
+                                FirebaseRepository.updateLawyerVerification(
+                                    lawyerId = lawyer.id,
+                                    newStatus = VerificationStatus.REJECTED,
+                                    reason = "تم حظر الحساب من الإدارة لمخالفة السياسات"
+                                ) {}
                             },
                             onCall = {
                                 val wa = formatSudanWhatsApp(lawyer.phone)
@@ -529,7 +533,8 @@ fun AdminScreen(
                         }
                     }
 
-                    if (subRequests.isEmpty()) {
+                    val pendingSubs = subRequests.filter { it.status == "PENDING" }
+                    if (pendingSubs.isEmpty()) {
                         item(key = "no_sub_requests") {
                             Box(
                                 modifier = Modifier
@@ -538,13 +543,13 @@ fun AdminScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    "لا توجد طلبات ترقية حالياً.",
+                                    "لا توجد طلبات ترقية قيد المراجعة حالياً ✓",
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                                 )
                             }
                         }
                     } else {
-                        items(subRequests, key = { it.id }) { sub ->
+                        items(pendingSubs, key = { it.id }) { sub ->
                             val receiptBitmap = remember(sub.receiptBase64) {
                                 if (sub.receiptBase64.isNotBlank()) {
                                     runCatching {
