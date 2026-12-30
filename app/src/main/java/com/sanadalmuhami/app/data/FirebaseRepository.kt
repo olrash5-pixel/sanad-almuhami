@@ -208,7 +208,8 @@ object FirebaseRepository {
                         isPro = doc.getBoolean("isPro") ?: false,
                         isFounder = doc.getBoolean("isFounder") ?: false,
                         verificationStatus = status,
-                        completedDelegations = (doc.getLong("completedDelegations") ?: 0L).toInt()
+                        completedDelegations = (doc.getLong("completedDelegations") ?: 0L).toInt(),
+                        ownerId = doc.getString("ownerId") ?: ""
                     )
                 }
 
@@ -567,6 +568,7 @@ object FirebaseRepository {
                         paymentMethod = doc.getString("paymentMethod") ?: "بنكك",
                         receiptBase64 = doc.getString("receiptBase64") ?: "",
                         status = doc.getString("status") ?: "PENDING",
+                        ownerId = doc.getString("ownerId") ?: "",
                         createdAt = doc.getLong("createdAt") ?: 0L
                     )
                 }

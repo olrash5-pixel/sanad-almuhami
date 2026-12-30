@@ -24,7 +24,8 @@ data class Lawyer(
     val isPro: Boolean = false,
     val isFounder: Boolean = false,
     val verificationStatus: VerificationStatus = VerificationStatus.VERIFIED,
-    val completedDelegations: Int = 0
+    val completedDelegations: Int = 0,
+    val ownerId: String = ""
 )
 
 data class DelegationRequest(
@@ -85,6 +86,7 @@ data class SubscriptionRequest(
     val paymentMethod: String,
     val receiptBase64: String = "",
     val status: String = "PENDING",
+    val ownerId: String = "",
     val createdAt: Long = System.currentTimeMillis()
 )
 
