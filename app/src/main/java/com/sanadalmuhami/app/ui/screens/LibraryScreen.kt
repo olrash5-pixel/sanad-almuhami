@@ -37,6 +37,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun LibraryScreen(
     items: List<LegalResource>,
+    isProUser: Boolean = false,
+    onUpgradeClick: () -> Unit = {},
     onAddResource: (LegalResource) -> Unit = {},
     onRefresh: () -> Unit = {}
 ) {
@@ -168,18 +170,48 @@ fun LibraryScreen(
                     )
                     if (resource.url.isNotBlank()) {
                         Spacer(modifier = Modifier.height(6.dp))
-                        Button(
-                            onClick = {
-                                readingResource = resource
-                                selectedItem = null
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Rounded.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("قراءة داخل التطبيق مباشرة", color = Color.White)
+                        val isLockedProTemplate = resource.category == "نماذج ذكية (برو)" && !isProUser
+                        if (isLockedProTemplate) {
+                            Surface(
+                                color = WarmGold.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, WarmGold.copy(alpha = 0.7f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "🔒 هذا النموذج حصري لمشتركي باقة «برو» والمؤسسين.",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(10.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Button(
+                                onClick = {
+                                    selectedItem = null
+                                    onUpgradeClick()
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("ترقية الحساب لفتح النموذج", color = Color.Black, fontWeight = FontWeight.Bold)
+                            }
+                        } else {
+                            Button(
+                                onClick = {
+                                    readingResource = resource
+                                    selectedItem = null
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Rounded.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("قراءة داخل التطبيق مباشرة", color = Color.White)
+                            }
                         }
                     } else {
                         Text(

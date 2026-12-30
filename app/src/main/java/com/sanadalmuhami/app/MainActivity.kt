@@ -474,14 +474,25 @@ private fun SanadApp(
                         lawyers = lawyers,
                         onRefresh = { refreshKey++ }
                     )
-                    AppTab.LIBRARY.name -> LibraryScreen(
-                        items = libraryItems,
-                        onAddResource = { newRes ->
-                            libraryItems = listOf(newRes) + libraryItems
-                            FirebaseRepository.addLibraryResource(newRes) {}
-                        },
-                        onRefresh = { refreshKey++ }
-                    )
+                    AppTab.LIBRARY.name -> {
+                        val currentUid = FirebaseRepository.currentUser()?.uid
+                        val myLawyer = if (currentUid != null) lawyers.firstOrNull { it.ownerId == currentUid } else null
+                        val isProActive = myLawyer != null && (
+                            myLawyer.isFounder ||
+                                (myLawyer.isPro && (myLawyer.proExpiresAt == 0L || myLawyer.proExpiresAt > System.currentTimeMillis()))
+                            )
+                        val isCurrentUserPro = FirebaseRepository.isCurrentUserAdmin() || isProActive
+                        LibraryScreen(
+                            items = libraryItems,
+                            isProUser = isCurrentUserPro,
+                            onUpgradeClick = { currentTab = AppTab.PROFILE },
+                            onAddResource = { newRes ->
+                                libraryItems = listOf(newRes) + libraryItems
+                                FirebaseRepository.addLibraryResource(newRes) {}
+                            },
+                            onRefresh = { refreshKey++ }
+                        )
+                    }
                     AppTab.REGISTER.name -> {
                         val currentUid = FirebaseRepository.currentUser()?.uid
                         val myLawyer = if (currentUid != null) {

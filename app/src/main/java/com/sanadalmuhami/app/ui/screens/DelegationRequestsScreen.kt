@@ -257,6 +257,52 @@ private fun DelegationRequestCard(
                 )
             }
 
+            Spacer(modifier = Modifier.height(6.dp))
+            val statusColor = when (request.status) {
+                "تم الاتفاق" -> WarmGold
+                "مكتمل" -> VerifiedGreen
+                else -> Color(0xFF1976D2)
+            }
+            val currentUid = FirebaseRepository.currentUser()?.uid
+            val canManageStatus = FirebaseRepository.isCurrentUserAdmin() ||
+                (currentUid != null && request.ownerId == currentUid)
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Surface(
+                    color = statusColor.copy(alpha = 0.16f),
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(0.8.dp, statusColor)
+                ) {
+                    Text(
+                        text = when (request.status) {
+                            "تم الاتفاق" -> "● تم الاتفاق / محجوز"
+                            "مكتمل" -> "✓ مكتمل"
+                            else -> "● مفتوح"
+                        },
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = statusColor,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+                if (canManageStatus) {
+                    listOf("مفتوح", "تم الاتفاق", "مكتمل").forEach { st ->
+                        if (st != request.status) {
+                            TextButton(
+                                onClick = { FirebaseRepository.updateDelegationStatus(request.id, st) },
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                            ) {
+                                Text(st, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f))
+                            }
+                        }
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),

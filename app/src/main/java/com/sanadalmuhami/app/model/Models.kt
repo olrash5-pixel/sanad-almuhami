@@ -42,7 +42,9 @@ data class DelegationRequest(
     val requesterName: String,
     val requesterCity: String,
     val contactPhone: String,
-    val offeredFee: String? = null
+    val offeredFee: String? = null,
+    val status: String = "مفتوح",
+    val ownerId: String = ""
 )
 
 data class RequestComment(

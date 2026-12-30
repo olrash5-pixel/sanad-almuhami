@@ -93,7 +93,9 @@ object FirebaseRepository {
                         requesterName = doc.getString("requesterName") ?: "",
                         requesterCity = doc.getString("requesterCity") ?: "",
                         contactPhone = doc.getString("contactPhone") ?: "",
-                        offeredFee = doc.getString("offeredFee")
+                        offeredFee = doc.getString("offeredFee"),
+                        status = doc.getString("status") ?: "مفتوح",
+                        ownerId = doc.getString("ownerId") ?: ""
                     )
                 }
 
@@ -421,6 +423,13 @@ object FirebaseRepository {
         if (lawyerId !in setOf("1", "2", "3", "4")) {
             db.collection(COLLECTION_LAWYERS).document(lawyerId).delete()
         }
+    }
+
+    fun updateDelegationStatus(requestId: String, newStatus: String) {
+        if (requestId.isBlank() || requestId in setOf("r1", "r2", "r3")) return
+        db.collection("delegation_requests")
+            .document(requestId)
+            .update("status", newStatus)
     }
 
     fun deleteDelegationRequest(requestId: String) {
