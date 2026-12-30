@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
@@ -19,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.sanadalmuhami.app.data.SampleData
 import com.sanadalmuhami.app.ui.screens.DelegationRequestsScreen
 import com.sanadalmuhami.app.ui.screens.DirectoryScreen
+import com.sanadalmuhami.app.ui.screens.LibraryScreen
 import com.sanadalmuhami.app.ui.screens.ProfileScreen
 import com.sanadalmuhami.app.ui.screens.RegisterScreen
 import com.sanadalmuhami.app.ui.theme.DeepEspresso
@@ -28,6 +30,7 @@ import com.sanadalmuhami.app.ui.theme.WarmGold
 private enum class AppTab(val label: String, val icon: ImageVector) {
     REQUESTS("الإنابات", Icons.Default.Gavel),
     DIRECTORY("الدليل", Icons.Default.People),
+    LIBRARY("المكتبة", Icons.Default.MenuBook),
     REGISTER("التوثيق", Icons.Default.Badge),
     PROFILE("حسابي", Icons.Default.Person)
 }
@@ -58,6 +61,7 @@ private fun SanadApp() {
                         text = when (currentTab) {
                             AppTab.REQUESTS -> "سند المحامي • الإنابات"
                             AppTab.DIRECTORY -> "دليل المحامين"
+                            AppTab.LIBRARY -> "المكتبة القانونية"
                             AppTab.REGISTER -> "التسجيل والتوثيق"
                             AppTab.PROFILE -> "حسابي"
                         },
@@ -95,6 +99,7 @@ private fun SanadApp() {
                     onAddRequest = { newReq -> requests = listOf(newReq) + requests }
                 )
                 AppTab.DIRECTORY -> DirectoryScreen(lawyers = SampleData.sampleLawyers)
+                AppTab.LIBRARY -> LibraryScreen(items = SampleData.sampleLibraryItems)
                 AppTab.REGISTER -> RegisterScreen(
                     onSubmitted = { name -> registeredName = name }
                 )

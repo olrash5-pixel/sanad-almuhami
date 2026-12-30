@@ -36,3 +36,12 @@ data class DelegationRequest(
     val contactPhone: String,
     val offeredFee: String? = null
 )
+
+data class LegalResource(
+    val id: String,
+    val title: String,
+    val category: String,
+    val summary: String,
+    val fileType: String = "PDF",
+    val isFree: Boolean = true
+)

@@ -164,4 +164,67 @@ object SampleData {
             offeredFee = "حسب الاتفاق"
         )
     )
+
+    val libraryCategories = listOf(
+        "الكل",
+        "قوانين سودانية",
+        "نماذج عقود",
+        "عرائض ومذكرات",
+        "سوابق قضائية"
+    )
+
+    val sampleLibraryItems = listOf(
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib1",
+            title = "قانون المعاملات المدنية السوداني لسنة 1984",
+            category = "قوانين سودانية",
+            summary = "النص الكامل المنظم للعقود، الالتزامات، البيع، الإيجار، والضمانات المدنية في السودان."
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib2",
+            title = "القانون الجنائي السوداني لسنة 1991 (مع التعديلات)",
+            category = "قوانين سودانية",
+            summary = "المواد الجنائية الأساسية، الجرائم والعقوبات، وأحكام المسؤولية الجنائية."
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib3",
+            title = "قانون الإجراءات المدنية السوداني لسنة 1983",
+            category = "قوانين سودانية",
+            summary = "إجراءات رفع الدعوى، الإعلان، الجلسات، الطعون، والتنفيذ المدني."
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib4",
+            title = "نموذج عقد إيجار عقار (قابل للتعديل)",
+            category = "نماذج عقود",
+            summary = "صيغة قانونية جاهزة لعقد إيجار سكني أو تجاري متوافقة مع القانون السوداني.",
+            fileType = "DOCX"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib5",
+            title = "نموذج عقد بيع ابتدائي لعقار / أرض",
+            category = "نماذج عقود",
+            summary = "صيغة متكاملة تشمل الثمن، التسليم، التزامات البائع والمشتري، والشرط الجزائي.",
+            fileType = "DOCX"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib6",
+            title = "نموذج عريضة دعوى مدنية / مطالبة مالية",
+            category = "عرائض ومذكرات",
+            summary = "هيكل جاهز لصياغة عريضة دعوى مطالبة بمبلغ مالي أو تنفيذ عقد أمام المحكمة الجزئية.",
+            fileType = "DOCX"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib7",
+            title = "نموذج مذكرة استئناف مدني",
+            category = "عرائض ومذكرات",
+            summary = "نموذج منظم لعرض الوقائع، أسباب الاستئناف، والطلبات الختامية.",
+            fileType = "DOCX"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib8",
+            title = "ملخص مبادئ وسوابق قضائية مختارة",
+            category = "سوابق قضائية",
+            summary = "مجموعة من المبادئ المهمة الصادرة عن المحكمة العليا في المنازعات المدنية والعقارية."
+        )
+    )
 }
