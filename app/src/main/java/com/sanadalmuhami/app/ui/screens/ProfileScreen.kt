@@ -9,6 +9,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -66,6 +68,17 @@ fun ProfileScreen(
     var rejectReason by remember { mutableStateOf("") }
     var paymentInfo by remember { mutableStateOf(FirebaseRepository.PaymentInfo()) }
     var copiedNotice by remember { mutableStateOf(false) }
+    var showUpgradeDialog by remember { mutableStateOf(false) }
+    var selectedPlan by remember { mutableStateOf("برو شهري") }
+    var selectedPayment by remember { mutableStateOf("بنكك") }
+    var receiptUri by remember { mutableStateOf<Uri?>(null) }
+    var isSubmittingSub by remember { mutableStateOf(false) }
+
+    val receiptPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        receiptUri = uri
+    }
 
     DisposableEffect(Unit) {
         val reg = FirebaseRepository.listenToPaymentInfo { paymentInfo = it }

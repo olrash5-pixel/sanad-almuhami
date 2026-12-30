@@ -62,6 +62,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // بيانات حسابات التحويل (يقرأها الجميع ويعدّلها الأدمن فقط)
+    match /app_config/payment {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // عدّاد الزوار
     match /app_config/stats {
       allow read: if isAdmin();
