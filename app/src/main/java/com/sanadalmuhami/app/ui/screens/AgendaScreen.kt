@@ -6,11 +6,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,7 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sanadalmuhami.app.model.SessionReminder
-import com.sanadalmuhami.app.ui.theme.*
+import com.sanadalmuhami.app.ui.theme.WarmGold
 
 @Composable
 fun AgendaScreen(
@@ -33,7 +33,10 @@ fun AgendaScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         if (sessions.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("لا توجد جلسات مسجلة حالياً", color = MutedText)
+                Text(
+                    "لا توجد جلسات مسجلة حالياً",
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                )
             }
         } else {
             LazyColumn(
@@ -57,7 +60,7 @@ fun AgendaScreen(
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = "إضافة جلسة")
+            Icon(Icons.Rounded.Add, contentDescription = "إضافة جلسة")
         }
     }
 
@@ -80,8 +83,8 @@ private fun SessionCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurface),
-        border = BorderStroke(1.dp, BorderColor)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -90,42 +93,52 @@ private fun SessionCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.Event, contentDescription = null, tint = WarmGold, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = WarmGold, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = session.caseTitle,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = DeepEspresso
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = "حذف", tint = MutedText, modifier = Modifier.size(20.dp))
+                    Icon(
+                        Icons.Rounded.DeleteOutline,
+                        contentDescription = "حذف",
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.LocationOn, contentDescription = null, tint = WarmGold, modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = WarmGold, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(session.court, fontSize = 13.sp, color = MutedText)
+                Text(session.court, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f))
             }
 
             Spacer(modifier = Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Schedule, contentDescription = null, tint = WarmGold, modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.Schedule, contentDescription = null, tint = WarmGold, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("${session.date} • ${session.time}", fontSize = 13.sp, color = DeepEspresso, fontWeight = FontWeight.Medium)
+                Text(
+                    "${session.date} • ${session.time}",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium
+                )
             }
 
             if (session.notes.isNotBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Surface(color = SoftGoldContainer, shape = RoundedCornerShape(8.dp)) {
+                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(8.dp)) {
                     Text(
                         text = session.notes,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         fontSize = 12.sp,
-                        color = DeepEspresso
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
             }
@@ -202,7 +215,7 @@ private fun AddSessionDialog(
                         )
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = DeepEspresso)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text("حفظ")
             }

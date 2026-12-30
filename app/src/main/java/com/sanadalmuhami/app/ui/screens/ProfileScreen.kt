@@ -40,7 +40,8 @@ import com.sanadalmuhami.app.ui.theme.*
 @Composable
 fun ProfileScreen(
     registeredName: String?,
-    lawyers: List<Lawyer> = emptyList()
+    lawyers: List<Lawyer> = emptyList(),
+    onOpenAdmin: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -50,6 +51,9 @@ fun ProfileScreen(
     var authMessage by remember { mutableStateOf<String?>(null) }
     var isAuthLoading by remember { mutableStateOf(false) }
     var showAdminDialog by remember { mutableStateOf(false) }
+    var showSupportDialog by remember { mutableStateOf(false) }
+    var ticketType by remember { mutableStateOf("اقتراح") }
+    var ticketMessage by remember { mutableStateOf("") }
     var rejectTargetLawyer by remember { mutableStateOf<Lawyer?>(null) }
     var rejectReason by remember { mutableStateOf("") }
 
@@ -216,10 +220,22 @@ fun ProfileScreen(
             Text("تفعيل إشعارات الإنابات الجديدة", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
         }
 
+        // Suggestions / Complaints / Violation Reports
+        OutlinedButton(
+            onClick = { showSupportDialog = true },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = WarmGold)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("الاقتراحات والشكاوى • تواصل مع الإدارة", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+        }
+
         // Admin Review Panel Button — ONLY visible to Admin accounts
         if (isAdmin) {
             Button(
-                onClick = { showAdminDialog = true },
+                onClick = onOpenAdmin,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
                 shape = RoundedCornerShape(12.dp)
@@ -227,12 +243,63 @@ fun ProfileScreen(
                 Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = Color.White)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    "لوحة الأدمن • مراجعة طلبات التوثيق (${pendingLawyers.size})",
+                    "لوحة الإدارة الكاملة (${pendingLawyers.size} معلّق)",
                     color = Color.White,
                     fontWeight = FontWeight.Bold
                 )
             }
         }
+    }
+
+    if (showSupportDialog) {
+        AlertDialog(
+            onDismissRequest = { showSupportDialog = false },
+            title = { Text("تواصل مع الإدارة", fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("اختر نوع الرسالة:", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("اقتراح", "شكوى", "مخالفة").forEach { t ->
+                            FilterChip(
+                                selected = ticketType == t,
+                                onClick = { ticketType = t },
+                                label = { Text(t, fontSize = 12.sp) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = WarmGold,
+                                    selectedLabelColor = Color.White
+                                )
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = ticketMessage,
+                        onValueChange = { ticketMessage = it },
+                        label = { Text("اكتب رسالتك أو تفاصيل المخالفة...") },
+                        maxLines = 4,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (ticketMessage.isNotBlank()) {
+                            FirebaseRepository.submitSupportTicket(ticketType, ticketMessage) { ok ->
+                                authMessage = if (ok) "تم إرسال رسالتك إلى الإدارة بنجاح ✓" else "تعذر الإرسال، حاول مرة أخرى"
+                            }
+                            ticketMessage = ""
+                            showSupportDialog = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                ) {
+                    Text("إرسال")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSupportDialog = false }) { Text("إلغاء") }
+            }
+        )
     }
 
     if (showAdminDialog) {

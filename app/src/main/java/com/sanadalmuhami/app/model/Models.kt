@@ -66,6 +66,15 @@ data class SessionReminder(
     val notes: String = ""
 )
 
+data class SupportTicket(
+    val id: String,
+    val type: String,
+    val message: String,
+    val senderName: String,
+    val senderEmail: String = "",
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 /**
  * Formats any Sudanese phone number into international WhatsApp format (249XXXXXXXXX).
  */

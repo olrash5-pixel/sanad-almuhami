@@ -9,19 +9,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.UploadFile
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.sanadalmuhami.app.ui.theme.*
+import com.sanadalmuhami.app.data.FirebaseRepository
+import com.sanadalmuhami.app.ui.theme.VerifiedGreen
+import com.sanadalmuhami.app.ui.theme.WarmGold
 
 @Composable
 fun RegisterScreen(onSubmitted: (String) -> Unit) {
@@ -55,7 +56,7 @@ fun RegisterScreen(onSubmitted: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Surface(
-            color = SoftGoldContainer,
+            color = MaterialTheme.colorScheme.primaryContainer,
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -63,18 +64,22 @@ fun RegisterScreen(onSubmitted: (String) -> Unit) {
                 modifier = Modifier.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Badge, contentDescription = null, tint = DeepEspresso)
+                Icon(
+                    Icons.Rounded.VerifiedUser,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
                         "التسجيل مجاني للمحامين فقط",
                         fontWeight = FontWeight.Bold,
-                        color = DeepEspresso
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
                         "تُراجع صورة بطاقة المحاماة السارية يدوياً لضمان موثوقية المنصة.",
                         fontSize = 12.sp,
-                        color = MutedText
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                     )
                 }
             }
@@ -83,18 +88,28 @@ fun RegisterScreen(onSubmitted: (String) -> Unit) {
         if (submitted) {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9)),
+                colors = CardDefaults.cardColors(containerColor = VerifiedGreen.copy(alpha = 0.14f)),
+                border = BorderStroke(1.dp, VerifiedGreen.copy(alpha = 0.4f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = VerifiedGreen, modifier = Modifier.size(48.dp))
+                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = VerifiedGreen, modifier = Modifier.size(48.dp))
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text("تم إرسال طلب التوثيق بنجاح", fontWeight = FontWeight.Bold, color = DeepEspresso, fontSize = 16.sp)
+                    Text(
+                        "تم إرسال طلب التوثيق بنجاح",
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 16.sp
+                    )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("تم حفظ بياناتك في قاعدة البيانات وسيتم مراجعتها قريباً.", fontSize = 13.sp, color = MutedText)
+                    Text(
+                        "تم حفظ بياناتك وصورة البطاقة وسيتم مراجعتها قريباً.",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
+                    )
                 }
             }
         } else {
@@ -131,7 +146,7 @@ fun RegisterScreen(onSubmitted: (String) -> Unit) {
             OutlinedTextField(
                 value = phone,
                 onValueChange = { phone = it },
-                label = { Text("رقم الهاتف / الواتساب") },
+                label = { Text("رقم الهاتف / واتساب (يُضاف +249 تلقائياً)") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -152,14 +167,14 @@ fun RegisterScreen(onSubmitted: (String) -> Unit) {
                 border = BorderStroke(1.dp, if (cardSelected) VerifiedGreen else WarmGold)
             ) {
                 Icon(
-                    if (cardSelected) Icons.Default.CheckCircle else Icons.Default.UploadFile,
+                    if (cardSelected) Icons.Rounded.CheckCircle else Icons.Rounded.AddPhotoAlternate,
                     contentDescription = null,
                     tint = if (cardSelected) VerifiedGreen else WarmGold
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     if (cardSelected) "تم اختيار صورة البطاقة من الهاتف ✓" else "إرفاق صورة بطاقة المحاماة السارية",
-                    color = if (cardSelected) VerifiedGreen else DeepEspresso,
+                    color = if (cardSelected) VerifiedGreen else MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -174,7 +189,7 @@ fun RegisterScreen(onSubmitted: (String) -> Unit) {
                     if (fullName.isNotBlank() && barNumber.isNotBlank() && cardSelected) {
                         isSaving = true
                         errorMessage = null
-                        com.sanadalmuhami.app.data.FirebaseRepository.registerLawyer(
+                        FirebaseRepository.registerLawyer(
                             context = context,
                             fullName = fullName.trim(),
                             barNumber = barNumber.trim(),
@@ -199,7 +214,7 @@ fun RegisterScreen(onSubmitted: (String) -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = DeepEspresso),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text(

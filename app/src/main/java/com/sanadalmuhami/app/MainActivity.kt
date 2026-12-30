@@ -3,21 +3,40 @@ package com.sanadalmuhami.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Balance
-import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.EventNote
-import androidx.compose.material.icons.filled.Gavel
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.Balance
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Campaign
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -25,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sanadalmuhami.app.data.FirebaseRepository
 import com.sanadalmuhami.app.data.SampleData
+import com.sanadalmuhami.app.ui.screens.AdminScreen
 import com.sanadalmuhami.app.ui.screens.AgendaScreen
 import com.sanadalmuhami.app.ui.screens.DelegationRequestsScreen
 import com.sanadalmuhami.app.ui.screens.DirectoryScreen
@@ -36,31 +56,46 @@ import com.sanadalmuhami.app.ui.theme.DeepEspresso
 import com.sanadalmuhami.app.ui.theme.SanadAlMuhamiTheme
 import com.sanadalmuhami.app.ui.theme.WarmGold
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private enum class AppTab(val label: String, val icon: ImageVector) {
-    REQUESTS("الإنابات", Icons.Default.Gavel),
-    DIRECTORY("الدليل", Icons.Default.People),
-    LIBRARY("المكتبة", Icons.Default.MenuBook),
-    REGISTER("التوثيق", Icons.Default.Badge),
-    PROFILE("حسابي", Icons.Default.Person)
+    REQUESTS("الإنابات", Icons.Rounded.Gavel),
+    DIRECTORY("الدليل", Icons.Rounded.Groups),
+    LIBRARY("المكتبة", Icons.Rounded.AutoStories),
+    REGISTER("التوثيق", Icons.Rounded.VerifiedUser),
+    PROFILE("حسابي", Icons.Rounded.AccountCircle)
 }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            SanadAlMuhamiTheme {
+            val systemDark = isSystemInDarkTheme()
+            var isDarkTheme by remember { mutableStateOf(systemDark) }
+
+            SanadAlMuhamiTheme(darkTheme = isDarkTheme) {
                 var showSplash by remember { mutableStateOf(true) }
 
                 LaunchedEffect(Unit) {
-                    delay(1400)
+                    delay(1500)
                     showSplash = false
                 }
 
-                if (showSplash) {
-                    SplashScreen()
-                } else {
-                    SanadApp()
+                AnimatedContent(
+                    targetState = showSplash,
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(420)) togetherWith fadeOut(animationSpec = tween(320))
+                    },
+                    label = "splash_transition"
+                ) { splash ->
+                    if (splash) {
+                        SplashScreen()
+                    } else {
+                        SanadApp(
+                            isDarkTheme = isDarkTheme,
+                            onToggleTheme = { isDarkTheme = !isDarkTheme }
+                        )
+                    }
                 }
             }
         }
@@ -69,6 +104,24 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun SplashScreen() {
+    val scale = remember { Animatable(0.7f) }
+    val alpha = remember { Animatable(0f) }
+
+    LaunchedEffect(Unit) {
+        launch {
+            scale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessLow
+                )
+            )
+        }
+        launch {
+            alpha.animateTo(1f, animationSpec = tween(600))
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -76,14 +129,17 @@ private fun SplashScreen() {
         contentAlignment = Alignment.Center
     ) {
         Column(
+            modifier = Modifier
+                .scale(scale.value)
+                .alpha(alpha.value),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.Balance,
+                imageVector = Icons.Rounded.Balance,
                 contentDescription = "شعار سند المحامي",
                 tint = WarmGold,
-                modifier = Modifier.size(84.dp)
+                modifier = Modifier.size(88.dp)
             )
             Text(
                 text = "سند المحامي",
@@ -102,38 +158,67 @@ private fun SplashScreen() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SanadApp() {
+private fun SanadApp(
+    isDarkTheme: Boolean,
+    onToggleTheme: () -> Unit
+) {
     var currentTab by remember { mutableStateOf(AppTab.REQUESTS) }
     var showAgenda by remember { mutableStateOf(false) }
+    var showAdmin by remember { mutableStateOf(false) }
 
     var requests by remember { mutableStateOf(SampleData.sampleRequests) }
     var lawyers by remember { mutableStateOf(SampleData.sampleLawyers) }
     var libraryItems by remember { mutableStateOf(SampleData.sampleLibraryItems) }
     var sessions by remember { mutableStateOf(SampleData.sampleSessions) }
+    var announcement by remember { mutableStateOf("") }
     var registeredName by remember { mutableStateOf<String?>(null) }
+    var refreshKey by remember { mutableIntStateOf(0) }
+    var lastUpdatedText by remember {
+        mutableStateOf(
+            java.text.SimpleDateFormat("hh:mm a", java.util.Locale("ar")).format(java.util.Date())
+        )
+    }
 
-    DisposableEffect(Unit) {
+    // تحديث تلقائي احتياطي كل 5 دقائق (بالإضافة للمزامنة الفورية من Firestore)
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(5 * 60 * 1000L)
+            refreshKey++
+        }
+    }
+
+    DisposableEffect(refreshKey) {
+        lastUpdatedText = java.text.SimpleDateFormat("hh:mm a", java.util.Locale("ar")).format(java.util.Date())
         val reqListener = FirebaseRepository.listenToDelegationRequests { requests = it }
         val lawyerListener = FirebaseRepository.listenToLawyers { lawyers = it }
         val libListener = FirebaseRepository.listenToLibrary { libraryItems = it }
         val sessionListener = FirebaseRepository.listenToSessions { sessions = it }
+        val annListener = FirebaseRepository.listenToAnnouncement { announcement = it }
         onDispose {
             reqListener.remove()
             lawyerListener.remove()
             libListener.remove()
             sessionListener.remove()
+            annListener.remove()
         }
+    }
+
+    val isSubScreen = showAgenda || showAdmin
+    val screenKey = when {
+        showAdmin -> "ADMIN"
+        showAgenda -> "AGENDA"
+        else -> currentTab.name
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = if (showAgenda) {
-                            "أجندة الجلسات والتذكيرات"
-                        } else {
-                            when (currentTab) {
+                    AnimatedContent(
+                        targetState = when {
+                            showAdmin -> "لوحة الإدارة الكاملة"
+                            showAgenda -> "أجندة الجلسات والتذكيرات"
+                            else -> when (currentTab) {
                                 AppTab.REQUESTS -> "سند المحامي • الإنابات"
                                 AppTab.DIRECTORY -> "دليل المحامين"
                                 AppTab.LIBRARY -> "المكتبة القانونية"
@@ -141,21 +226,36 @@ private fun SanadApp() {
                                 AppTab.PROFILE -> "حسابي"
                             }
                         },
-                        fontWeight = FontWeight.Bold
-                    )
+                        transitionSpec = {
+                            fadeIn(tween(220)) togetherWith fadeOut(tween(150))
+                        },
+                        label = "title_transition"
+                    ) { titleText ->
+                        Text(text = titleText, fontWeight = FontWeight.Bold)
+                    }
                 },
                 navigationIcon = {
-                    if (showAgenda) {
-                        IconButton(onClick = { showAgenda = false }) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = "رجوع", tint = Color.White)
+                    if (isSubScreen) {
+                        IconButton(onClick = {
+                            showAgenda = false
+                            showAdmin = false
+                        }) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "رجوع", tint = Color.White)
                         }
                     }
                 },
                 actions = {
-                    if (!showAgenda) {
+                    IconButton(onClick = onToggleTheme) {
+                        Icon(
+                            imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                            contentDescription = "تبديل الثيم",
+                            tint = WarmGold
+                        )
+                    }
+                    if (!isSubScreen) {
                         IconButton(onClick = { showAgenda = true }) {
                             Icon(
-                                Icons.Default.EventNote,
+                                Icons.Rounded.CalendarMonth,
                                 contentDescription = "أجندة الجلسات",
                                 tint = WarmGold
                             )
@@ -169,8 +269,15 @@ private fun SanadApp() {
             )
         },
         bottomBar = {
-            if (!showAgenda) {
-                NavigationBar(containerColor = Color.White) {
+            AnimatedVisibility(
+                visible = !isSubScreen,
+                enter = expandVertically() + fadeIn(tween(200)),
+                exit = shrinkVertically() + fadeOut(tween(150))
+            ) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ) {
                     AppTab.entries.forEach { tab ->
                         NavigationBarItem(
                             selected = currentTab == tab,
@@ -178,8 +285,10 @@ private fun SanadApp() {
                             icon = { Icon(tab.icon, contentDescription = tab.label) },
                             label = { Text(tab.label) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = DeepEspresso,
-                                selectedTextColor = DeepEspresso,
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                                 indicatorColor = WarmGold.copy(alpha = 0.25f)
                             )
                         )
@@ -188,42 +297,90 @@ private fun SanadApp() {
             }
         }
     ) { paddingValues ->
-        Box(modifier = Modifier.padding(paddingValues)) {
-            if (showAgenda) {
-                AgendaScreen(
-                    sessions = sessions,
-                    onAddSession = { newSession ->
-                        sessions = listOf(newSession) + sessions
-                        FirebaseRepository.addSession(newSession) {}
-                    },
-                    onDeleteSession = { id ->
-                        sessions = sessions.filterNot { it.id == id }
-                        FirebaseRepository.deleteSession(id)
+        Column(modifier = Modifier.padding(paddingValues)) {
+            AnimatedVisibility(
+                visible = announcement.isNotBlank() && !showAdmin,
+                enter = expandVertically(tween(280)) + fadeIn(tween(280)),
+                exit = shrinkVertically(tween(200)) + fadeOut(tween(200))
+            ) {
+                Surface(
+                    color = WarmGold.copy(alpha = 0.18f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.Campaign, contentDescription = null, tint = WarmGold, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(announcement, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
                     }
+                }
+            }
+
+            if (!isSubScreen) {
+                Text(
+                    text = "آخر تحديث: $lastUpdatedText  •  اسحب للأسفل للتحديث اليدوي",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                 )
-            } else {
-                when (currentTab) {
-                    AppTab.REQUESTS -> DelegationRequestsScreen(
+            }
+
+            AnimatedContent(
+                targetState = screenKey,
+                transitionSpec = {
+                    (fadeIn(tween(260)) + slideInHorizontally(tween(260)) { it / 12 }) togetherWith
+                        (fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { -it / 12 })
+                },
+                modifier = Modifier.weight(1f),
+                label = "screen_transition"
+            ) { key ->
+                when (key) {
+                    "ADMIN" -> AdminScreen(
+                        lawyers = lawyers,
+                        requests = requests,
+                        libraryItems = libraryItems,
+                        currentAnnouncement = announcement
+                    )
+                    "AGENDA" -> AgendaScreen(
+                        sessions = sessions,
+                        onAddSession = { newSession ->
+                            sessions = listOf(newSession) + sessions
+                            FirebaseRepository.addSession(newSession) {}
+                        },
+                        onDeleteSession = { id ->
+                            sessions = sessions.filterNot { it.id == id }
+                            FirebaseRepository.deleteSession(id)
+                        }
+                    )
+                    AppTab.REQUESTS.name -> DelegationRequestsScreen(
                         requests = requests,
                         onAddRequest = { newReq ->
                             requests = listOf(newReq) + requests
                             FirebaseRepository.addDelegationRequest(newReq) {}
-                        }
+                        },
+                        onRefresh = { refreshKey++ }
                     )
-                    AppTab.DIRECTORY -> DirectoryScreen(lawyers = lawyers)
-                    AppTab.LIBRARY -> LibraryScreen(
+                    AppTab.DIRECTORY.name -> DirectoryScreen(
+                        lawyers = lawyers,
+                        onRefresh = { refreshKey++ }
+                    )
+                    AppTab.LIBRARY.name -> LibraryScreen(
                         items = libraryItems,
                         onAddResource = { newRes ->
                             libraryItems = listOf(newRes) + libraryItems
                             FirebaseRepository.addLibraryResource(newRes) {}
-                        }
+                        },
+                        onRefresh = { refreshKey++ }
                     )
-                    AppTab.REGISTER -> RegisterScreen(
+                    AppTab.REGISTER.name -> RegisterScreen(
                         onSubmitted = { name -> registeredName = name }
                     )
-                    AppTab.PROFILE -> ProfileScreen(
+                    AppTab.PROFILE.name -> ProfileScreen(
                         registeredName = registeredName,
-                        lawyers = lawyers
+                        lawyers = lawyers,
+                        onOpenAdmin = { showAdmin = true }
                     )
                 }
             }

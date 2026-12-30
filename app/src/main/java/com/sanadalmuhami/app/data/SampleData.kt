@@ -178,19 +178,161 @@ object SampleData {
             id = "lib1",
             title = "قانون المعاملات المدنية السوداني لسنة 1984",
             category = "قوانين سودانية",
-            summary = "النص الكامل المنظم للعقود، الالتزامات، البيع، الإيجار، والضمانات المدنية في السودان."
+            summary = "النص الكامل المنظم للعقود، الالتزامات، البيع، الإيجار، والضمانات المدنية في السودان.",
+            fileType = "PDF",
+            url = "https://faolex.fao.org/docs/pdf/sud198614.pdf"
         ),
         com.sanadalmuhami.app.model.LegalResource(
             id = "lib2",
-            title = "القانون الجنائي السوداني لسنة 1991 (مع التعديلات)",
+            title = "القانون الجنائي السوداني لسنة 1991 (معدّل حتى 2020)",
             category = "قوانين سودانية",
-            summary = "المواد الجنائية الأساسية، الجرائم والعقوبات، وأحكام المسؤولية الجنائية."
+            summary = "المواد الجنائية الأساسية، الجرائم والعقوبات، وأحكام المسؤولية الجنائية.",
+            fileType = "PDF",
+            url = "https://sudantransparency.org/wp-content/uploads/2023/01/%D8%A7%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86-%D8%A7%D9%84%D8%AC%D9%86%D8%A7%D8%A6%D9%8A-%D9%84%D8%B3%D9%86%D8%A9-1991-%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-%D9%84%D8%B3%D9%86%D8%A9-2020%D9%85.pdf"
         ),
         com.sanadalmuhami.app.model.LegalResource(
             id = "lib3",
             title = "قانون الإجراءات المدنية السوداني لسنة 1983",
             category = "قوانين سودانية",
-            summary = "إجراءات رفع الدعوى، الإعلان، الجلسات، الطعون، والتنفيذ المدني."
+            summary = "إجراءات رفع الدعوى، الإعلان، الجلسات، الطعون، والتنفيذ المدني (وزارة العدل).",
+            fileType = "WEB",
+            url = "https://moj.gov.sd/sudanlaws/epub/EPUB/xhtml/sjwkt5.html"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib9",
+            title = "قانون الإجراءات الجنائية السوداني لسنة 1991",
+            category = "قوانين سودانية",
+            summary = "إجراءات التحري، القبض، الضمان، المحاكمة، الاستئناف، وتنفيذ الأحكام الجنائية (وزارة العدل).",
+            fileType = "WEB",
+            url = "https://moj.gov.sd/sudanlaws/epub/EPUB/xhtml/scjmfu.html"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib10",
+            title = "قانون الأحوال الشخصية للمسلمين لسنة 1991",
+            category = "قوانين سودانية",
+            summary = "أحكام الزواج، الطلاق، النفقة، الحضانة، الوصية، والمواريث.",
+            fileType = "WEB",
+            url = "https://hoqoqi-sd.com/law/112"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib11",
+            title = "قانون الإثبات السوداني لسنة 1994",
+            category = "قوانين سودانية",
+            summary = "وسائل الإثبات، الشهادة، الإقرار، المستندات، والقرينة القضائية.",
+            fileType = "WEB",
+            url = "https://www.meelawfirm.info/%D8%A7%D9%84%D8%B5%D9%81%D8%AD%D8%A9-%D8%A7%D9%84%D8%B1%D8%A6%D9%8A%D8%B3%D9%8A%D8%A9/%D9%82%D9%88%D8%A7%D9%86%D9%8A%D9%86/%D9%82%D8%A7%D9%86%D9%88%D9%86-%D8%A7%D9%84%D8%A5%D8%AB%D8%A8%D8%A7%D8%AA-%D9%84%D8%B3%D9%86%D8%A9-1994"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib13",
+            title = "قانون العمل السوداني لسنة 1997",
+            category = "قوانين سودانية",
+            summary = "عقود العمل، الأجور، الإجازات، إنهاء الخدمة، ومكافأة نهاية الخدمة.",
+            fileType = "PDF",
+            url = "https://www.tanqeeb.com/career/wp-content/uploads/2020/03/%D9%82%D8%A7%D9%86%D9%88%D9%86-%D8%A7%D9%84%D8%B9%D9%85%D9%84-%D8%A7%D9%84%D8%B3%D9%88%D8%AF%D8%A7%D9%86%D9%8A-pdf.pdf"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib14",
+            title = "قانون المحاماة السوداني لسنة 1983 وتعديلاته",
+            category = "قوانين سودانية",
+            summary = "شروط القيد، حقوق وواجبات المحامي، آداب المهنة، والمساءلة.",
+            fileType = "WEB",
+            url = "https://www.mohamah.net/law/%D9%86%D8%B5%D9%88%D8%B5-%D9%88-%D9%85%D9%88%D8%A7%D8%AF-%D9%82%D8%A7%D9%86%D9%88%D9%86-%D8%A7%D9%84%D9%85%D8%AD%D8%A7%D9%85%D8%A7%D8%A9-%D8%A7%D9%84%D8%B3%D9%88%D8%AF%D8%A7%D9%86%D9%8A/"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib15",
+            title = "قانون تسوية الأراضي وتسجيلها لسنة 1925",
+            category = "قوانين سودانية",
+            summary = "أسس تسجيل الأراضي، نقل الملكية، الرهن، والمنازعات العقارية.",
+            fileType = "PDF",
+            url = "https://faolex.fao.org/docs/pdf/sud183731.pdf"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib16",
+            title = "قانون التحكيم السوداني لسنة 2016",
+            category = "قوانين سودانية",
+            summary = "اتفاق التحكيم، تشكيل الهيئة، إصدار القرار، وتنفيذه.",
+            fileType = "PDF",
+            url = "https://alayamnews.net/wp-content/uploads/2023/08/%D9%82%D8%A7%D9%86%D9%88%D9%86-%D8%A7%D9%84%D8%AA%D8%AD%D9%83%D9%8A%D9%85-%D8%A7%D9%84%D8%B3%D9%88%D8%AF%D8%A7%D9%86%D9%8A.pdf"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib17",
+            title = "أرشيف مجلدات قوانين السودان (بوابة شاملة)",
+            category = "قوانين سودانية",
+            summary = "مجموعة شاملة مرتبة حسب السنوات لمختلف القوانين واللوائح السودانية.",
+            fileType = "WEB",
+            url = "https://www.meelawfirm.info/%D8%A7%D9%84%D8%B5%D9%81%D8%AD%D8%A9-%D8%A7%D9%84%D8%B1%D8%A6%D9%8A%D8%B3%D9%8A%D8%A9/%D9%82%D9%88%D8%A7%D9%86%D9%8A%D9%86/%D9%85%D8%AC%D9%84%D8%AF%D8%A7%D8%AA-%D9%82%D9%88%D8%A7%D9%86%D9%8A%D9%86-%D8%A7%D9%84%D8%B3%D9%88%D8%AF%D8%A7%D9%86"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib18",
+            title = "الفهرست الموضوعي لقوانين السودان (وزارة العدل)",
+            category = "قوانين سودانية",
+            summary = "الفهرس الرسمي لقوانين السودان — الطبعة التاسعة الصادر عن وزارة العدل السودانية.",
+            fileType = "WEB",
+            url = "https://moj.gov.sd/sudanlaws/epub/EPUB/xhtml/soqzw1.html"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib19",
+            title = "قانون إيجار المباني لسنة 1991",
+            category = "قوانين سودانية",
+            summary = "تنظيم العلاقة الإيجارية، الإخلاء، استرداد الحيازة، وحقوق المؤجر والمستأجر (وزارة العدل).",
+            fileType = "WEB",
+            url = "https://moj.gov.sd/sudanlaws/epub/EPUB/xhtml/s9xzvu.html"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib20",
+            title = "قانون جرائم المعلوماتية لسنة 2007",
+            category = "قوانين سودانية",
+            summary = "النص الكامل للجرائم الإلكترونية، الاختراق، التشهير، والاحتيال الإلكتروني (UNODC).",
+            fileType = "PDF",
+            url = "https://sherloc.unodc.org/cld/uploads/res/document/sdn/loi-2007_html/Sudan_e-crime-arabic.pdf"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib21",
+            title = "قانون مكافحة جرائم المعلوماتية لسنة 2018",
+            category = "قوانين سودانية",
+            summary = "النصوص المحدّثة لمكافحة جرائم المعلوماتية وتعديلاتها.",
+            fileType = "WEB",
+            url = "https://www.meelawfirm.info/%D8%A7%D9%84%D8%B5%D9%81%D8%AD%D8%A9-%D8%A7%D9%84%D8%B1%D8%A6%D9%8A%D8%B3%D9%8A%D8%A9/%D9%82%D9%88%D8%A7%D9%86%D9%8A%D9%86/%D9%82%D8%A7%D9%86%D9%88%D9%86-%D9%85%D9%83%D8%A7%D9%81%D8%AD%D8%A9-%D8%AC%D8%B1%D8%A7%D8%A6%D9%85-%D8%A7%D9%84%D9%85%D8%B9%D9%84%D9%88%D9%85%D8%A7%D8%AA%D9%8A%D8%A9-%D9%84%D8%B3%D9%86%D8%A9-2018"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib22",
+            title = "قانون الطفل السوداني لسنة 2010",
+            category = "قوانين سودانية",
+            summary = "حماية حقوق الطفل، الرعاية، المساءلة الجنائية للأطفال، ومحاكم الطفل.",
+            fileType = "PDF",
+            url = "https://redress.org/wp-content/uploads/2022/08/Child-Act-2010.pdf"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib23",
+            title = "قانون الجنسية السودانية لسنة 1994",
+            category = "قوانين سودانية",
+            summary = "أحكام اكتساب الجنسية السودانية بالميلاد والتجنس وسحبها (وزارة العدل).",
+            fileType = "WEB",
+            url = "https://moj.gov.sd/sudanlaws/epub/EPUB/xhtml/stotdt.html"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib24",
+            title = "قانون تنظيم مهنة القانون لسنة 1966",
+            category = "قوانين سودانية",
+            summary = "إنشاء مجلس تنظيم مهنة القانون، امتحانات المعادلة، وشروط الالتحاق بالمهنة.",
+            fileType = "PDF",
+            url = "https://redress.org/storage/2022/03/%D9%82%D8%A7%D9%86%D9%88%D9%86-%D8%AA%D9%86%D8%B8%D9%8A%D9%85-%D9%85%D9%87%D9%86%D8%A9-%D8%A7%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86-%D9%84%D8%B3%D9%86%D8%A9-1966.pdf"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib25",
+            title = "قانون المناطق والأسواق الحرة لسنة 2009",
+            category = "قوانين سودانية",
+            summary = "تنظيم المناطق والأسواق الحرة والإعفاءات والرقابة الجمركية (وزارة العدل).",
+            fileType = "WEB",
+            url = "https://moj.gov.sd/sudanlaws/epub/EPUB/xhtml/s4n8ni.html"
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib26",
+            title = "قانون تشجيع الاستثمار السوداني",
+            category = "قوانين سودانية",
+            summary = "الضمانات، الحوافز، والإعفاءات للمشاريع الاستثمارية الوطنية والأجنبية.",
+            fileType = "WEB",
+            url = "https://www.mohamah.net/law/%D9%86%D8%B5%D9%88%D8%B5-%D9%88-%D9%85%D9%88%D8%A7%D8%AF-%D9%82%D8%A7%D9%86%D9%88%D9%86-%D8%AA%D8%B4%D8%AC%D9%8A%D8%B9-%D8%A7%D9%84%D8%A5%D8%B3%D8%AA%D8%AB%D9%85%D8%A7%D8%B1-%D8%A7%D9%84%D8%B3%D9%88/"
         ),
         com.sanadalmuhami.app.model.LegalResource(
             id = "lib4",
@@ -222,57 +364,35 @@ object SampleData {
         ),
         com.sanadalmuhami.app.model.LegalResource(
             id = "lib8",
-            title = "ملخص مبادئ وسوابق قضائية مختارة",
+            title = "سوابق قضائية سودانية — قضايا العمل (مجلة الأحكام القضائية)",
             category = "سوابق قضائية",
-            summary = "مجموعة من المبادئ المهمة الصادرة عن المحكمة العليا في المنازعات المدنية والعقارية."
+            summary = "سوابق قضائية منشورة في مجلة الأحكام القضائية السودانية في منازعات العمل.",
+            fileType = "WEB",
+            url = "https://www.lawsofsudan.net/index.php/2011-10-18-03-39-14/2012-06-27-19-03-03"
         ),
         com.sanadalmuhami.app.model.LegalResource(
-            id = "lib9",
-            title = "قانون الإجراءات الجنائية السوداني لسنة 1991",
-            category = "قوانين سودانية",
-            summary = "إجراءات التحري، القبض، الضمان، المحاكمة، الاستئناف، وتنفيذ الأحكام الجنائية."
+            id = "lib27",
+            title = "سوابق المحكمة العليا في وقف الدعوى الجنائية",
+            category = "سوابق قضائية",
+            summary = "تحليل قضائي لأحكام المحكمة العليا والدائرة الدستورية حول المادة 58 إجراءات جنائية.",
+            fileType = "WEB",
+            url = "https://ljj.qa/ojs/index.php/MOJ/article/view/109"
         ),
         com.sanadalmuhami.app.model.LegalResource(
-            id = "lib10",
-            title = "قانون الأحوال الشخصية للمسلمين لسنة 1991",
-            category = "قوانين سودانية",
-            summary = "أحكام الزواج، الطلاق، النفقة، الحضانة، الوصية، والمواريث."
+            id = "lib28",
+            title = "أحكام المحكمة العليا في التكييف القانوني للوقائع (PDF)",
+            category = "سوابق قضائية",
+            summary = "دراسة موثّقة بسوابق من مجلة الأحكام القضائية السودانية (حكومة السودان ضد ...).",
+            fileType = "PDF",
+            url = "https://journals.ku.edu.kw/jol/index.php/jol/article/download/3173/2945/5971"
         ),
         com.sanadalmuhami.app.model.LegalResource(
-            id = "lib11",
-            title = "قانون الإثبات السوداني لسنة 1994",
-            category = "قوانين سودانية",
-            summary = "وسائل الإثبات، الشهادة، الإقرار، المستندات، والقرينة القضائية."
-        ),
-        com.sanadalmuhami.app.model.LegalResource(
-            id = "lib12",
-            title = "قانون الشركات السوداني لسنة 2015",
-            category = "قوانين سودانية",
-            summary = "تأسيس الشركات، الإدارة، الجمعيات العمومية، والتصفية."
-        ),
-        com.sanadalmuhami.app.model.LegalResource(
-            id = "lib13",
-            title = "قانون العمل السوداني لسنة 1997",
-            category = "قوانين سودانية",
-            summary = "عقود العمل، الأجور، الإجازات، إنهاء الخدمة، ومكافأة نهاية الخدمة."
-        ),
-        com.sanadalmuhami.app.model.LegalResource(
-            id = "lib14",
-            title = "قانون المحاماة السوداني لسنة 1983 وتعديلاته",
-            category = "قوانين سودانية",
-            summary = "شروط القيد، حقوق وواجبات المحامي، آداب المهنة، والمساءلة."
-        ),
-        com.sanadalmuhami.app.model.LegalResource(
-            id = "lib15",
-            title = "قانون تسوية الأراضي وتسجيلها لسنة 1925",
-            category = "قوانين سودانية",
-            summary = "أسس تسجيل الأراضي، نقل الملكية، الرهن، والمنازعات العقارية."
-        ),
-        com.sanadalmuhami.app.model.LegalResource(
-            id = "lib16",
-            title = "قانون التحكيم السوداني لسنة 2016",
-            category = "قوانين سودانية",
-            summary = "اتفاق التحكيم، تشكيل الهيئة، إصدار القرار، وتنفيذه."
+            id = "lib29",
+            title = "علامات مضيئة في أحكام القضاء السوداني (PDF)",
+            category = "سوابق قضائية",
+            summary = "مجموعة مختارة من الأحكام والسوابق القضائية السودانية وتطور النظام القضائي.",
+            fileType = "PDF",
+            url = "http://www.arabwomenorg.org/Content/IlluminatedSignsStudies/sudan.pdf"
         )
     )
 

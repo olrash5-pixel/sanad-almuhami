@@ -9,11 +9,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,14 +25,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sanadalmuhami.app.data.SampleData
 import com.sanadalmuhami.app.model.Lawyer
-import com.sanadalmuhami.app.ui.theme.*
+import com.sanadalmuhami.app.ui.theme.VerifiedGreen
+import com.sanadalmuhami.app.ui.theme.WarmGold
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DirectoryScreen(lawyers: List<Lawyer>) {
+fun DirectoryScreen(
+    lawyers: List<Lawyer>,
+    onRefresh: () -> Unit = {}
+) {
     var query by remember { mutableStateOf("") }
     var selectedState by remember { mutableStateOf("الكل") }
     var selectedLocality by remember { mutableStateOf("الكل") }
     var selectedSpecialty by remember { mutableStateOf("الكل") }
+    var isRefreshing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     val localities = remember(selectedState) {
         if (selectedState == "الكل") emptyList()
@@ -56,7 +66,7 @@ fun DirectoryScreen(lawyers: List<Lawyer>) {
             value = query,
             onValueChange = { query = it },
             placeholder = { Text("ابحث بالاسم، المدينة، أو المحكمة...") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = WarmGold) },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier
@@ -77,8 +87,8 @@ fun DirectoryScreen(lawyers: List<Lawyer>) {
                     },
                     label = { Text(state, fontSize = 12.sp) },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = DeepEspresso,
-                        selectedLabelColor = Color.White
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                     )
                 )
             }
@@ -120,12 +130,25 @@ fun DirectoryScreen(lawyers: List<Lawyer>) {
             }
         }
 
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                scope.launch {
+                    isRefreshing = true
+                    onRefresh()
+                    delay(700)
+                    isRefreshing = false
+                }
+            },
+            modifier = Modifier.fillMaxSize()
         ) {
-            items(filtered, key = { it.id }) { lawyer ->
-                LawyerCard(lawyer)
+            LazyColumn(
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(filtered, key = { it.id }) { lawyer ->
+                    LawyerCard(lawyer)
+                }
             }
         }
     }
@@ -138,8 +161,8 @@ private fun LawyerCard(lawyer: Lawyer) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurface),
-        border = BorderStroke(1.dp, BorderColor)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -152,11 +175,11 @@ private fun LawyerCard(lawyer: Lawyer) {
                         text = lawyer.fullName,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = DeepEspresso
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Icon(
-                        Icons.Default.CheckCircle,
+                        Icons.Rounded.Verified,
                         contentDescription = "موثّق",
                         tint = VerifiedGreen,
                         modifier = Modifier.size(18.dp)
@@ -164,14 +187,14 @@ private fun LawyerCard(lawyer: Lawyer) {
                 }
 
                 Surface(
-                    color = if (lawyer.isAvailableForDelegation) Color(0xFFE8F5E9) else Color(0xFFF3EFEA),
+                    color = if (lawyer.isAvailableForDelegation) VerifiedGreen.copy(alpha = 0.16f) else MaterialTheme.colorScheme.primaryContainer,
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
                         text = if (lawyer.isAvailableForDelegation) "متاح للإنابة" else "مشغول حالياً",
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         fontSize = 11.sp,
-                        color = if (lawyer.isAvailableForDelegation) VerifiedGreen else MutedText,
+                        color = if (lawyer.isAvailableForDelegation) VerifiedGreen else MaterialTheme.colorScheme.onPrimaryContainer,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -181,42 +204,50 @@ private fun LawyerCard(lawyer: Lawyer) {
             Text(
                 text = "رقم القيد: ${lawyer.barNumber} • ${lawyer.specialties.joinToString("، ")}",
                 fontSize = 12.sp,
-                color = MutedText
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
 
             Spacer(modifier = Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.LocationOn, contentDescription = null, tint = WarmGold, modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = WarmGold, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("${lawyer.state} - ${lawyer.city} | ${lawyer.officeAddress}", fontSize = 13.sp, color = DeepEspresso)
+                Text(
+                    "${lawyer.state} - ${lawyer.city} | ${lawyer.officeAddress}",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
 
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "المحاكم: ${lawyer.courts.joinToString(" • ")}",
                 fontSize = 12.sp,
-                color = MutedText
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
 
             Spacer(modifier = Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
-                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${lawyer.phone}")))
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${lawyer.phone}")))
+                        }
                     },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = DeepEspresso),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("اتصال", fontSize = 13.sp)
                 }
 
                 OutlinedButton(
                     onClick = {
-                        val url = "https://wa.me/${lawyer.whatsapp}"
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        runCatching {
+                            val url = "https://wa.me/${lawyer.whatsapp}"
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        }
                     },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),

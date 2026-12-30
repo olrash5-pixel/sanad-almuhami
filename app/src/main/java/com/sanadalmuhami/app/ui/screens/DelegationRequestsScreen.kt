@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,16 +31,22 @@ import com.sanadalmuhami.app.model.DelegationRequest
 import com.sanadalmuhami.app.model.RequestComment
 import com.sanadalmuhami.app.model.formatSudanWhatsApp
 import com.sanadalmuhami.app.ui.theme.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DelegationRequestsScreen(
     requests: List<DelegationRequest>,
-    onAddRequest: (DelegationRequest) -> Unit
+    onAddRequest: (DelegationRequest) -> Unit,
+    onRefresh: () -> Unit = {}
 ) {
     var selectedState by remember { mutableStateOf("الكل") }
     var selectedLocality by remember { mutableStateOf("الكل") }
     var showAddDialog by remember { mutableStateOf(false) }
     var commentTargetRequest by remember { mutableStateOf<DelegationRequest?>(null) }
+    var isRefreshing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     val localities = remember(selectedState) {
         if (selectedState == "الكل") emptyList()
@@ -96,23 +103,36 @@ fun DelegationRequestsScreen(
                 Spacer(modifier = Modifier.height(6.dp))
             }
 
-            if (filtered.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("لا توجد طلبات إنابة في هذا الاختيار حالياً", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                }
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp, top = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(filtered, key = { it.id }) { req ->
-                        DelegationRequestCard(
-                            request = req,
-                            onOpenComments = { commentTargetRequest = req }
-                        )
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = {
+                    scope.launch {
+                        isRefreshing = true
+                        onRefresh()
+                        delay(700)
+                        isRefreshing = false
+                    }
+                },
+                modifier = Modifier.fillMaxSize()
+            ) {
+                if (filtered.isEmpty()) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("لا توجد طلبات إنابة في هذا الاختيار حالياً", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                    }
+                } else {
+                    LazyColumn(
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp, top = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(filtered, key = { it.id }) { req ->
+                            DelegationRequestCard(
+                                request = req,
+                                onOpenComments = { commentTargetRequest = req }
+                            )
+                        }
                     }
                 }
             }

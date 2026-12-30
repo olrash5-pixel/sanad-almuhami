@@ -20,6 +20,7 @@ import com.sanadalmuhami.app.model.Lawyer
 import com.sanadalmuhami.app.model.LegalResource
 import com.sanadalmuhami.app.model.RequestComment
 import com.sanadalmuhami.app.model.SessionReminder
+import com.sanadalmuhami.app.model.SupportTicket
 import com.sanadalmuhami.app.model.VerificationStatus
 import com.sanadalmuhami.app.model.formatSudanWhatsApp
 
@@ -406,5 +407,94 @@ object FirebaseRepository {
         if (!sessionId.startsWith("s")) {
             db.collection("sessions").document(sessionId).delete()
         }
+    }
+
+    // ---- دوال تحكم الأدمن ----
+    fun deleteLawyer(lawyerId: String) {
+        if (lawyerId.length > 3) {
+            db.collection(COLLECTION_LAWYERS).document(lawyerId).delete()
+        }
+    }
+
+    fun deleteDelegationRequest(requestId: String) {
+        if (!requestId.startsWith("r")) {
+            db.collection(COLLECTION_REQUESTS).document(requestId).delete()
+        }
+    }
+
+    fun deleteLibraryResource(resourceId: String) {
+        if (!resourceId.startsWith("lib")) {
+            db.collection("legal_library").document(resourceId).delete()
+        }
+    }
+
+    fun listenToAnnouncement(onResult: (String) -> Unit): ListenerRegistration {
+        return db.collection("app_config")
+            .document("announcement")
+            .addSnapshotListener { snapshot, _ ->
+                onResult(snapshot?.getString("text") ?: "")
+            }
+    }
+
+    fun setAnnouncement(text: String, onComplete: (Boolean) -> Unit) {
+        val data = hashMapOf(
+            "text" to text.trim(),
+            "updatedAt" to System.currentTimeMillis()
+        )
+        db.collection("app_config")
+            .document("announcement")
+            .set(data)
+            .addOnSuccessListener { onComplete(true) }
+            .addOnFailureListener { onComplete(false) }
+    }
+
+    // ---- الاقتراحات والشكاوى والإبلاغ عن المخالفات (support_tickets) ----
+    fun submitSupportTicket(
+        type: String,
+        message: String,
+        onComplete: (Boolean) -> Unit
+    ) {
+        val user = auth.currentUser
+        val data = hashMapOf(
+            "type" to type,
+            "message" to message.trim(),
+            "senderName" to (user?.displayName ?: user?.email?.substringBefore("@") ?: "محامٍ"),
+            "senderEmail" to (user?.email ?: ""),
+            "ownerId" to (user?.uid ?: "guest"),
+            "createdAt" to System.currentTimeMillis()
+        )
+        db.collection("support_tickets")
+            .add(data)
+            .addOnSuccessListener { onComplete(true) }
+            .addOnFailureListener { onComplete(false) }
+    }
+
+    fun listenToSupportTickets(
+        onResult: (List<SupportTicket>) -> Unit
+    ): ListenerRegistration {
+        return db.collection("support_tickets")
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) {
+                    onResult(emptyList())
+                    return@addSnapshotListener
+                }
+                val list = snapshot.documents.mapNotNull { doc ->
+                    val msg = doc.getString("message") ?: return@mapNotNull null
+                    SupportTicket(
+                        id = doc.id,
+                        type = doc.getString("type") ?: "اقتراح",
+                        message = msg,
+                        senderName = doc.getString("senderName") ?: "محامٍ",
+                        senderEmail = doc.getString("senderEmail") ?: "",
+                        createdAt = doc.getLong("createdAt") ?: 0L
+                    )
+                }
+                onResult(list)
+            }
+    }
+
+    fun deleteSupportTicket(ticketId: String) {
+        db.collection("support_tickets").document(ticketId).delete()
     }
 }
