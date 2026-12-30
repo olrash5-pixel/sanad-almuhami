@@ -48,6 +48,7 @@ fun DirectoryScreen(
         else listOf("الكل") + (SampleData.stateLocalities[selectedState] ?: emptyList())
     }
 
+    val nowMillis = System.currentTimeMillis()
     val filtered = remember(lawyers, query, selectedState, selectedLocality, selectedSpecialty) {
         lawyers.filter { lawyer ->
             val isVerified = lawyer.verificationStatus == com.sanadalmuhami.app.model.VerificationStatus.VERIFIED
@@ -59,7 +60,11 @@ fun DirectoryScreen(
                 lawyer.city.contains(query, ignoreCase = true) ||
                 lawyer.courts.any { it.contains(query, ignoreCase = true) }
             isVerified && matchesState && matchesLocality && matchesSpec && matchesQuery
-        }.sortedWith(compareByDescending<Lawyer> { it.isPro }.thenByDescending { it.isFounder })
+        }.sortedWith(
+            compareByDescending<Lawyer> {
+                it.isPro && (it.proExpiresAt == 0L || it.proExpiresAt > nowMillis)
+            }.thenByDescending { it.isFounder }
+        )
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -185,7 +190,7 @@ private fun LawyerCard(lawyer: Lawyer) {
                         tint = VerifiedGreen,
                         modifier = Modifier.size(18.dp)
                     )
-                    if (lawyer.isPro) {
+                    if (lawyer.isPro && (lawyer.proExpiresAt == 0L || lawyer.proExpiresAt > System.currentTimeMillis())) {
                         Spacer(modifier = Modifier.width(6.dp))
                         com.sanadalmuhami.app.ui.theme.ProBadge("برو")
                     }

@@ -550,11 +550,14 @@ private fun AddDelegationDialog(
                                 taskType = "إنابة جديدة",
                                 date = date.trim().ifBlank { "قريباً" },
                                 details = details.trim().ifBlank { "التفاصيل عند التواصل" },
-                                requesterName = dialogCtx.getSharedPreferences("sanad_prefs", android.content.Context.MODE_PRIVATE)
-                                    .getString("display_name", null)
-                                    ?.takeIf { it.isNotBlank() }
-                                    ?: FirebaseRepository.currentUser()?.displayName?.takeIf { it.isNotBlank() }
-                                    ?: "محامٍ",
+                                requesterName = run {
+                                    val uid = FirebaseRepository.currentUser()?.uid ?: "guest"
+                                    dialogCtx.getSharedPreferences("sanad_prefs", android.content.Context.MODE_PRIVATE)
+                                        .getString("display_name_$uid", null)
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?: FirebaseRepository.currentUser()?.displayName?.takeIf { it.isNotBlank() }
+                                        ?: "محامٍ"
+                                },
                                 requesterCity = city.trim(),
                                 contactPhone = formatSudanWhatsApp(phone),
                                 offeredFee = "حسب الاتفاق"

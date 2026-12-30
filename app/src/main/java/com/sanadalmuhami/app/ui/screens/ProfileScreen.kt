@@ -91,11 +91,12 @@ fun ProfileScreen(
         lawyers.filter { it.verificationStatus == VerificationStatus.PENDING }
     }
     val prefs = remember { context.getSharedPreferences("sanad_prefs", android.content.Context.MODE_PRIVATE) }
-    var displayName by remember {
+    val currentUid = remember(currentUserEmail) { FirebaseRepository.currentUser()?.uid ?: "guest" }
+    var displayName by remember(currentUid) {
         mutableStateOf(
-            prefs.getString("display_name", null)?.takeIf { it.isNotBlank() }
-                ?: registeredName?.takeIf { it.isNotBlank() }
+            prefs.getString("display_name_$currentUid", null)?.takeIf { it.isNotBlank() }
                 ?: FirebaseRepository.currentUser()?.displayName?.takeIf { it.isNotBlank() }
+                ?: registeredName?.takeIf { it.isNotBlank() }
                 ?: ""
         )
     }
@@ -852,7 +853,7 @@ fun ProfileScreen(
                         val cleaned = nameDraft.trim()
                         if (cleaned.isNotBlank()) {
                             displayName = cleaned
-                            prefs.edit().putString("display_name", cleaned).apply()
+                            prefs.edit().putString("display_name_$currentUid", cleaned).apply()
                             FirebaseRepository.currentUser()?.let { user ->
                                 val req = com.google.firebase.auth.UserProfileChangeRequest.Builder()
                                     .setDisplayName(cleaned)

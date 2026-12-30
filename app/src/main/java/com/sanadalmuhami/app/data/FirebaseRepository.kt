@@ -423,12 +423,6 @@ object FirebaseRepository {
     }
 
     // ---- دوال تحكم الأدمن ----
-    fun deleteLawyer(lawyerId: String) {
-        if (lawyerId !in setOf("1", "2", "3", "4")) {
-            db.collection(COLLECTION_LAWYERS).document(lawyerId).delete()
-        }
-    }
-
     fun updateDelegationStatus(requestId: String, newStatus: String) {
         if (requestId.isBlank() || requestId in setOf("r1", "r2", "r3")) return
         db.collection("delegation_requests")

@@ -886,7 +886,36 @@ private fun AdminLawyerCard(
                     Text("واتساب", fontSize = 11.sp, color = VerifiedGreen, fontWeight = FontWeight.Bold)
                 }
                 IconButton(onClick = onDelete) {
-                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف", tint = Color.Red)
+                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "حظر الحساب", tint = Color.Red)
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(
+                    onClick = { FirebaseRepository.updateLawyerFounder(lawyer.id, !lawyer.isFounder) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, if (lawyer.isFounder) WarmGold else MaterialTheme.colorScheme.outline)
+                ) {
+                    Text(
+                        if (lawyer.isFounder) "إزالة ★ مؤسس" else "منح ★ مؤسس",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (lawyer.isFounder) WarmGold else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                OutlinedButton(
+                    onClick = { FirebaseRepository.updateLawyerPro(lawyer.id, !lawyer.isPro) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, if (lawyer.isPro) VerifiedGreen else MaterialTheme.colorScheme.outline)
+                ) {
+                    Text(
+                        if (lawyer.isPro) "إيقاف برو" else "تفعيل برو يدوي",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (lawyer.isPro) VerifiedGreen else MaterialTheme.colorScheme.onSurface
+                    )
                 }
             }
 
