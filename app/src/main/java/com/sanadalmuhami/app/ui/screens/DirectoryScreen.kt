@@ -9,6 +9,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Search
@@ -245,6 +247,8 @@ private fun LawyerCard(lawyer: Lawyer) {
             var hasRated by remember(rateKey) { mutableStateOf(prefs.getBoolean(rateKey, false)) }
             val isSelf = currentUid != "guest" && lawyer.ownerId == currentUid
             var showRateDialog by remember { mutableStateOf(false) }
+            var selectedStars by remember { mutableIntStateOf(5) }
+            var isSubmittingRate by remember { mutableStateOf(false) }
             var rateMessage by remember { mutableStateOf<String?>(null) }
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -277,7 +281,10 @@ private fun LawyerCard(lawyer: Lawyer) {
                         )
                     } else {
                         TextButton(
-                            onClick = { showRateDialog = true },
+                            onClick = {
+                                selectedStars = 5
+                                showRateDialog = true
+                            },
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                         ) {
                             Text("تقييم المحامي", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WarmGold)
@@ -291,40 +298,69 @@ private fun LawyerCard(lawyer: Lawyer) {
 
             if (showRateDialog && !hasRated) {
                 AlertDialog(
-                    onDismissRequest = { showRateDialog = false },
+                    onDismissRequest = { if (!isSubmittingRate) showRateDialog = false },
                     title = { Text("تقييم ${lawyer.fullName}", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
                     text = {
                         Column(
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text("اختر تقييمك المهني من 1 إلى 5 نجوم (مرة واحدة):", fontSize = 13.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                (1..5).forEach { stars ->
-                                    OutlinedButton(
-                                        onClick = {
-                                            com.sanadalmuhami.app.data.FirebaseRepository.rateLawyer(lawyer.id, stars) { ok ->
-                                                if (ok) {
-                                                    prefs.edit().putBoolean(rateKey, true).apply()
-                                                    hasRated = true
-                                                    rateMessage = "شكراً لك، تم تسجيل تقييمك ($stars ★) ✓"
-                                                } else {
-                                                    rateMessage = "تعذر إرسال التقييم"
-                                                }
-                                            }
-                                            showRateDialog = false
-                                        },
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                        shape = RoundedCornerShape(8.dp),
-                                        border = BorderStroke(1.dp, WarmGold)
+                            Text("اختر تقييمك المهني (مرة واحدة):", fontSize = 13.sp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                (1..5).forEach { star ->
+                                    val filled = star <= selectedStars
+                                    IconButton(
+                                        onClick = { selectedStars = star },
+                                        modifier = Modifier.size(40.dp)
                                     ) {
-                                        Text("$stars ★", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = WarmGold)
+                                        Icon(
+                                            imageVector = if (filled) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                                            contentDescription = "$star نجوم",
+                                            tint = if (filled) WarmGold else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                                            modifier = Modifier.size(32.dp)
+                                        )
                                     }
                                 }
                             }
+                            Text(
+                                text = "$selectedStars من 5 نجوم",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = WarmGold
+                            )
                         }
                     },
-                    confirmButton = {},
+                    confirmButton = {
+                        Button(
+                            enabled = !isSubmittingRate && !hasRated,
+                            onClick = {
+                                isSubmittingRate = true
+                                hasRated = true
+                                prefs.edit().putBoolean(rateKey, true).apply()
+                                val chosen = selectedStars
+                                showRateDialog = false
+                                com.sanadalmuhami.app.data.FirebaseRepository.rateLawyer(lawyer.id, chosen) { ok ->
+                                    isSubmittingRate = false
+                                    if (ok) {
+                                        rateMessage = "شكراً لك، تم تسجيل تقييمك ($chosen ★) ✓"
+                                    } else {
+                                        hasRated = false
+                                        prefs.edit().remove(rateKey).apply()
+                                        rateMessage = "تعذر إرسال التقييم، حاول مجدداً"
+                                    }
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("إرسال التقييم", color = Color.Black, fontWeight = FontWeight.Bold)
+                        }
+                    },
                     dismissButton = {
                         TextButton(onClick = { showRateDialog = false }) { Text("إلغاء") }
                     }
