@@ -70,6 +70,7 @@ object SampleData {
             whatsapp = "249912345678",
             officeAddress = "بورتسودان - السوق الكبير - عمارة النيل",
             isAvailableForDelegation = true,
+            isPro = true,
             verificationStatus = VerificationStatus.VERIFIED,
             completedDelegations = 14
         ),

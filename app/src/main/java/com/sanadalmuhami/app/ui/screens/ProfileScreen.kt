@@ -5,6 +5,8 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -20,6 +22,9 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.UploadFile
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,7 +33,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +52,7 @@ fun ProfileScreen(
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
+    val clipboardManager = LocalClipboardManager.current
 
     var available by remember { mutableStateOf(true) }
     var currentUserEmail by remember { mutableStateOf(FirebaseRepository.currentUser()?.email) }
@@ -56,6 +64,13 @@ fun ProfileScreen(
     var ticketMessage by remember { mutableStateOf("") }
     var rejectTargetLawyer by remember { mutableStateOf<Lawyer?>(null) }
     var rejectReason by remember { mutableStateOf("") }
+    var paymentInfo by remember { mutableStateOf(FirebaseRepository.PaymentInfo()) }
+    var copiedNotice by remember { mutableStateOf(false) }
+
+    DisposableEffect(Unit) {
+        val reg = FirebaseRepository.listenToPaymentInfo { paymentInfo = it }
+        onDispose { reg.remove() }
+    }
 
     val isAdmin = remember(currentUserEmail) { FirebaseRepository.isCurrentUserAdmin() }
 
@@ -220,6 +235,77 @@ fun ProfileScreen(
             Text("تفعيل إشعارات الإنابات الجديدة", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
         }
 
+        // Premium Upgrade Card
+        Surface(
+            onClick = { showUpgradeDialog = true },
+            shape = RoundedCornerShape(16.dp),
+            color = DeepEspresso,
+            border = BorderStroke(1.2.dp, WarmGold),
+            shadowElevation = 4.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Surface(
+                        color = WarmGold.copy(alpha = 0.2f),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Rounded.WorkspacePremium,
+                                contentDescription = null,
+                                tint = WarmGold,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "رقّي حسابك الآن",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            ProBadge("برو")
+                        }
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            "أولوية الظهور • شارة ذهبية • إنابات بلا حدود",
+                            color = CreamBackground.copy(alpha = 0.8f),
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    color = WarmGold,
+                    shape = RoundedCornerShape(50)
+                ) {
+                    Text(
+                        "ترقية",
+                        color = DeepEspresso,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+
         // Suggestions / Complaints / Violation Reports
         OutlinedButton(
             onClick = { showSupportDialog = true },
@@ -249,6 +335,196 @@ fun ProfileScreen(
                 )
             }
         }
+    }
+
+    if (showUpgradeDialog) {
+        AlertDialog(
+            onDismissRequest = { showUpgradeDialog = false },
+            title = { Text("ترقية الحساب والاشتراكات", fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("اختر الباقة المناسبة:", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("برو شهري", "برو سنوي", "مكتب قانوني").forEach { plan ->
+                            FilterChip(
+                                selected = selectedPlan == plan,
+                                onClick = { selectedPlan = plan },
+                                label = { Text(plan, fontSize = 11.sp) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = WarmGold,
+                                    selectedLabelColor = Color.White
+                                )
+                            )
+                        }
+                    }
+                    Text("طريقة التحويل المحلي:", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val methods = listOf(
+                            Triple("بنكك", "MBOK", Color(0xFFC62828)),
+                            Triple("فوري", "FAWRY", Color(0xFF6A1B9A)),
+                            Triple("أوكاش", "OCASH", Color(0xFF00796B))
+                        )
+                        methods.forEach { (pm, code, brandColor) ->
+                            val isSelected = selectedPayment == pm
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable {
+                                        selectedPayment = pm
+                                        copiedNotice = false
+                                    },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isSelected) brandColor.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(
+                                    width = if (isSelected) 2.dp else 1.dp,
+                                    color = if (isSelected) brandColor else MaterialTheme.colorScheme.outline
+                                )
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .background(brandColor, RoundedCornerShape(6.dp))
+                                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = code,
+                                            color = Color.White,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            maxLines = 1
+                                        )
+                                    }
+                                    Text(
+                                        text = pm,
+                                        fontSize = 12.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSelected) brandColor else MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    val accountNumber = when (selectedPayment) {
+                        "بنكك" -> paymentInfo.bankakNumber
+                        "فوري" -> paymentInfo.fawryNumber
+                        else -> paymentInfo.ocashNumber
+                    }
+
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, WarmGold.copy(alpha = 0.6f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (paymentInfo.accountName.isNotBlank()) {
+                                Text(
+                                    "باسم: ${paymentInfo.accountName}",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            if (accountNumber.isNotBlank()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = accountNumber,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    TextButton(
+                                        onClick = {
+                                            clipboardManager.setText(AnnotatedString(accountNumber))
+                                            copiedNotice = true
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Icon(Icons.Rounded.ContentCopy, contentDescription = "نسخ", tint = WarmGold, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            if (copiedNotice) "تم النسخ ✓" else "نسخ",
+                                            fontSize = 12.sp,
+                                            color = if (copiedNotice) VerifiedGreen else WarmGold,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            } else {
+                                Text(
+                                    "لم تُضف الإدارة رقم حساب $selectedPayment بعد.",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                )
+                            }
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { receiptPickerLauncher.launch("image/*") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, if (receiptUri != null) VerifiedGreen else WarmGold)
+                    ) {
+                        Icon(
+                            if (receiptUri != null) Icons.Default.CheckCircle else Icons.Rounded.UploadFile,
+                            contentDescription = null,
+                            tint = if (receiptUri != null) VerifiedGreen else WarmGold
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            if (receiptUri != null) "تم إرفاق إشعار التحويل ✓" else "إرفاق صورة إشعار التحويل",
+                            fontSize = 12.sp,
+                            color = if (receiptUri != null) VerifiedGreen else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Text(
+                        "أول 500 محامٍ موثّق يحصلون على لقب «مؤسس» وباقة برو مجاناً لمدة 6 أشهر!",
+                        fontSize = 11.sp,
+                        color = WarmGold
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !isSubmittingSub && receiptUri != null,
+                    onClick = {
+                        isSubmittingSub = true
+                        FirebaseRepository.submitSubscriptionRequest(
+                            context = context,
+                            plan = selectedPlan,
+                            paymentMethod = selectedPayment,
+                            receiptUri = receiptUri
+                        ) { ok, err ->
+                            isSubmittingSub = false
+                            authMessage = if (ok) "تم إرسال طلب الترقية للمراجعة ✓" else (err ?: "تعذر الإرسال")
+                            if (ok) {
+                                receiptUri = null
+                                showUpgradeDialog = false
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = WarmGold)
+                ) {
+                    Text(if (isSubmittingSub) "جاري الإرسال..." else "إرسال طلب الترقية", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUpgradeDialog = false }) { Text("إلغاء") }
+            }
+        )
     }
 
     if (showSupportDialog) {

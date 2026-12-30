@@ -1,22 +1,71 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // طلبات الإنابة: القراءة للجميع (المحامين المسجلين)، الإضافة للمسجلين، التعديل/الحذف لصاحب الطلب فقط
-    match /delegation_requests/{docId} {
-      allow read: if true;
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
+
+    function isSignedIn() {
+      return request.auth != null;
     }
 
-    // المحامون: القراءة للجميع، التسجيل للمستخدم المسجل، التعديل لصاحب الحساب فقط
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == 'olrash5@gmail.com';
+    }
+
+    // طلبات الإنابة + التعليقات
+    match /delegation_requests/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn();
+      allow update, delete: if isAdmin() || (isSignedIn() && request.auth.uid == resource.data.ownerId);
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isSignedIn();
+        allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == resource.data.ownerId);
+      }
+    }
+
+    // دليل المحامين والتوثيق
     match /lawyers/{docId} {
       allow read: if true;
-      allow create: if request.auth != null;
-      allow update: if request.auth != null && (
-        request.auth.uid == resource.data.ownerId ||
-        request.auth.token.admin == true
-      );
-      allow delete: if request.auth != null && request.auth.token.admin == true;
+      allow create: if isSignedIn();
+      allow update: if isAdmin() || (isSignedIn() && request.auth.uid == resource.data.ownerId);
+      allow delete: if isAdmin();
+    }
+
+    // المكتبة القانونية
+    match /legal_library/{docId} {
+      allow read: if true;
+      allow create: if isSignedIn();
+      allow update, delete: if isAdmin();
+    }
+
+    // أجندة الجلسات والتذكيرات (خاصة بكل محامٍ)
+    match /sessions/{docId} {
+      allow read, update, delete: if isSignedIn() && request.auth.uid == resource.data.ownerId;
+      allow create: if isSignedIn();
+    }
+
+    // الاقتراحات والشكاوى والبلاغات (يراها ويحذفها الأدمن فقط)
+    match /support_tickets/{docId} {
+      allow create: if isSignedIn();
+      allow read, delete: if isAdmin();
+    }
+
+    // طلبات الاشتراك والترقية (يراها ويفعّلها الأدمن فقط)
+    match /subscription_requests/{docId} {
+      allow create: if isSignedIn();
+      allow read, update, delete: if isAdmin();
+    }
+
+    // الإعلان العام
+    match /app_config/announcement {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // عدّاد الزوار
+    match /app_config/stats {
+      allow read: if isAdmin();
+      allow create, update: if true;
     }
   }
 }

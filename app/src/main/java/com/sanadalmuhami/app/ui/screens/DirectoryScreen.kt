@@ -185,6 +185,10 @@ private fun LawyerCard(lawyer: Lawyer) {
                         tint = VerifiedGreen,
                         modifier = Modifier.size(18.dp)
                     )
+                    if (lawyer.isPro) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        com.sanadalmuhami.app.ui.theme.ProBadge("برو")
+                    }
                 }
 
                 Surface(

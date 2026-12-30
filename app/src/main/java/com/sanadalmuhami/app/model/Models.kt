@@ -21,6 +21,7 @@ data class Lawyer(
     val cardImageBase64: String = "",
     val rejectionReason: String = "",
     val isAvailableForDelegation: Boolean = true,
+    val isPro: Boolean = false,
     val verificationStatus: VerificationStatus = VerificationStatus.VERIFIED,
     val completedDelegations: Int = 0
 )
@@ -72,6 +73,17 @@ data class SupportTicket(
     val message: String,
     val senderName: String,
     val senderEmail: String = "",
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+data class SubscriptionRequest(
+    val id: String,
+    val senderName: String,
+    val senderEmail: String,
+    val plan: String,
+    val paymentMethod: String,
+    val receiptBase64: String = "",
+    val status: String = "PENDING",
     val createdAt: Long = System.currentTimeMillis()
 )
 

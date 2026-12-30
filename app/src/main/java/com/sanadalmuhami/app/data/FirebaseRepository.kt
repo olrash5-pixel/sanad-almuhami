@@ -20,6 +20,7 @@ import com.sanadalmuhami.app.model.Lawyer
 import com.sanadalmuhami.app.model.LegalResource
 import com.sanadalmuhami.app.model.RequestComment
 import com.sanadalmuhami.app.model.SessionReminder
+import com.sanadalmuhami.app.model.SubscriptionRequest
 import com.sanadalmuhami.app.model.SupportTicket
 import com.sanadalmuhami.app.model.VerificationStatus
 import com.sanadalmuhami.app.model.formatSudanWhatsApp
@@ -204,6 +205,7 @@ object FirebaseRepository {
                         cardImageBase64 = doc.getString("cardImageBase64") ?: "",
                         rejectionReason = doc.getString("rejectionReason") ?: "",
                         isAvailableForDelegation = doc.getBoolean("isAvailableForDelegation") ?: true,
+                        isPro = doc.getBoolean("isPro") ?: false,
                         verificationStatus = status,
                         completedDelegations = (doc.getLong("completedDelegations") ?: 0L).toInt()
                     )
@@ -516,5 +518,112 @@ object FirebaseRepository {
             .addSnapshotListener { snapshot, _ ->
                 onResult(snapshot?.getLong("visits") ?: 0L)
             }
+    }
+
+    // ---- طلبات الاشتراك والترقية (subscription_requests) ----
+    fun submitSubscriptionRequest(
+        context: Context,
+        plan: String,
+        paymentMethod: String,
+        receiptUri: Uri?,
+        onResult: (Boolean, String?) -> Unit
+    ) {
+        val user = auth.currentUser
+        val base64Receipt = if (receiptUri != null) compressImageToBase64(context, receiptUri) else ""
+        val data = hashMapOf(
+            "senderName" to (user?.displayName ?: user?.email?.substringBefore("@") ?: "محامٍ"),
+            "senderEmail" to (user?.email ?: ""),
+            "plan" to plan,
+            "paymentMethod" to paymentMethod,
+            "receiptBase64" to base64Receipt,
+            "status" to "PENDING",
+            "ownerId" to (user?.uid ?: "guest"),
+            "createdAt" to System.currentTimeMillis()
+        )
+        db.collection("subscription_requests")
+            .add(data)
+            .addOnSuccessListener { onResult(true, null) }
+            .addOnFailureListener { e -> onResult(false, e.localizedMessage) }
+    }
+
+    fun listenToSubscriptionRequests(
+        onResult: (List<SubscriptionRequest>) -> Unit
+    ): ListenerRegistration {
+        return db.collection("subscription_requests")
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) {
+                    onResult(emptyList())
+                    return@addSnapshotListener
+                }
+                val list = snapshot.documents.mapNotNull { doc ->
+                    val plan = doc.getString("plan") ?: return@mapNotNull null
+                    SubscriptionRequest(
+                        id = doc.id,
+                        senderName = doc.getString("senderName") ?: "محامٍ",
+                        senderEmail = doc.getString("senderEmail") ?: "",
+                        plan = plan,
+                        paymentMethod = doc.getString("paymentMethod") ?: "بنكك",
+                        receiptBase64 = doc.getString("receiptBase64") ?: "",
+                        status = doc.getString("status") ?: "PENDING",
+                        createdAt = doc.getLong("createdAt") ?: 0L
+                    )
+                }
+                onResult(list)
+            }
+    }
+
+    fun updateSubscriptionStatus(
+        requestId: String,
+        newStatus: String,
+        onComplete: (Boolean) -> Unit
+    ) {
+        db.collection("subscription_requests")
+            .document(requestId)
+            .update("status", newStatus)
+            .addOnSuccessListener { onComplete(true) }
+            .addOnFailureListener { onComplete(false) }
+    }
+
+    fun deleteSubscriptionRequest(requestId: String) {
+        db.collection("subscription_requests").document(requestId).delete()
+    }
+
+    // ---- بيانات حسابات التحويل المحلي (app_config/payment) ----
+    data class PaymentInfo(
+        val accountName: String = "",
+        val bankakNumber: String = "",
+        val fawryNumber: String = "",
+        val ocashNumber: String = ""
+    )
+
+    fun listenToPaymentInfo(onResult: (PaymentInfo) -> Unit): ListenerRegistration {
+        return db.collection("app_config")
+            .document("payment")
+            .addSnapshotListener { snapshot, _ ->
+                onResult(
+                    PaymentInfo(
+                        accountName = snapshot?.getString("accountName") ?: "",
+                        bankakNumber = snapshot?.getString("bankakNumber") ?: "",
+                        fawryNumber = snapshot?.getString("fawryNumber") ?: "",
+                        ocashNumber = snapshot?.getString("ocashNumber") ?: ""
+                    )
+                )
+            }
+    }
+
+    fun setPaymentInfo(info: PaymentInfo, onComplete: (Boolean) -> Unit) {
+        val data = hashMapOf(
+            "accountName" to info.accountName.trim(),
+            "bankakNumber" to info.bankakNumber.trim(),
+            "fawryNumber" to info.fawryNumber.trim(),
+            "ocashNumber" to info.ocashNumber.trim(),
+            "updatedAt" to System.currentTimeMillis()
+        )
+        db.collection("app_config")
+            .document("payment")
+            .set(data)
+            .addOnSuccessListener { onComplete(true) }
+            .addOnFailureListener { onComplete(false) }
     }
 }

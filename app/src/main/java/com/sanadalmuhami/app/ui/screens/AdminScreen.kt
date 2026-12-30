@@ -1,12 +1,17 @@
 package com.sanadalmuhami.app.ui.screens
 
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -32,6 +37,7 @@ import com.sanadalmuhami.app.data.FirebaseRepository
 import com.sanadalmuhami.app.model.DelegationRequest
 import com.sanadalmuhami.app.model.Lawyer
 import com.sanadalmuhami.app.model.LegalResource
+import com.sanadalmuhami.app.model.SubscriptionRequest
 import com.sanadalmuhami.app.model.SupportTicket
 import com.sanadalmuhami.app.model.VerificationStatus
 import com.sanadalmuhami.app.model.formatSudanWhatsApp
@@ -54,10 +60,28 @@ fun AdminScreen(
     var announcementDraft by remember(currentAnnouncement) { mutableStateOf(currentAnnouncement) }
     var announcementStatus by remember { mutableStateOf<String?>(null) }
     var tickets by remember { mutableStateOf<List<SupportTicket>>(emptyList()) }
+    var subRequests by remember { mutableStateOf<List<SubscriptionRequest>>(emptyList()) }
+    var fullscreenBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var accountNameDraft by remember { mutableStateOf("") }
+    var bankakDraft by remember { mutableStateOf("") }
+    var fawryDraft by remember { mutableStateOf("") }
+    var ocashDraft by remember { mutableStateOf("") }
+    var paymentSaveStatus by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(Unit) {
         val tListener = FirebaseRepository.listenToSupportTickets { tickets = it }
-        onDispose { tListener.remove() }
+        val sListener = FirebaseRepository.listenToSubscriptionRequests { subRequests = it }
+        val pListener = FirebaseRepository.listenToPaymentInfo { info ->
+            accountNameDraft = info.accountName
+            bankakDraft = info.bankakNumber
+            fawryDraft = info.fawryNumber
+            ocashDraft = info.ocashNumber
+        }
+        onDispose {
+            tListener.remove()
+            sListener.remove()
+            pListener.remove()
+        }
     }
 
     val pendingCount = remember(lawyers) { lawyers.count { it.verificationStatus == VerificationStatus.PENDING } }
@@ -89,17 +113,18 @@ fun AdminScreen(
         }
 
         // Section Tabs
-        val tabs = listOf("المحامون", "الإنابات", "المكتبة", "الإعلان", "البلاغات")
-        TabRow(
+        val tabs = listOf("المحامون", "الإنابات", "المكتبة", "الإعلان", "البلاغات", "الترقيات")
+        ScrollableTabRow(
             selectedTabIndex = selectedSection,
             containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = WarmGold
+            contentColor = WarmGold,
+            edgePadding = 8.dp
         ) {
             tabs.forEachIndexed { index, title ->
                 Tab(
                     selected = selectedSection == index,
                     onClick = { selectedSection = index },
-                    text = { Text(title, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                    text = { Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                 )
             }
         }
@@ -152,7 +177,8 @@ fun AdminScreen(
                             onWhatsApp = {
                                 val wa = formatSudanWhatsApp(lawyer.whatsapp.ifBlank { lawyer.phone })
                                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$wa"))) }
-                            }
+                            },
+                            onPreviewImage = { bmp -> fullscreenBitmap = bmp }
                         )
                     }
                 }
@@ -351,6 +377,178 @@ fun AdminScreen(
                     }
                 }
             }
+
+            // 7. Subscription Upgrade Requests & Payment Settings
+            5 -> {
+                LazyColumn(
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    item(key = "payment_editor") {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, WarmGold.copy(alpha = 0.7f))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    "بيانات حسابات التحويل",
+                                    fontWeight = FontWeight.Bold,
+                                    color = WarmGold,
+                                    fontSize = 15.sp
+                                )
+                                OutlinedTextField(
+                                    value = accountNameDraft,
+                                    onValueChange = { accountNameDraft = it; paymentSaveStatus = null },
+                                    label = { Text("اسم صاحب الحساب") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                OutlinedTextField(
+                                    value = bankakDraft,
+                                    onValueChange = { bankakDraft = it; paymentSaveStatus = null },
+                                    label = { Text("رقم حساب بنكك") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                OutlinedTextField(
+                                    value = fawryDraft,
+                                    onValueChange = { fawryDraft = it; paymentSaveStatus = null },
+                                    label = { Text("رقم حساب فوري") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                OutlinedTextField(
+                                    value = ocashDraft,
+                                    onValueChange = { ocashDraft = it; paymentSaveStatus = null },
+                                    label = { Text("رقم حساب أوكاش") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Button(
+                                    onClick = {
+                                        FirebaseRepository.setPaymentInfo(
+                                            FirebaseRepository.PaymentInfo(
+                                                accountName = accountNameDraft,
+                                                bankakNumber = bankakDraft,
+                                                fawryNumber = fawryDraft,
+                                                ocashNumber = ocashDraft
+                                            )
+                                        ) { ok ->
+                                            paymentSaveStatus = if (ok) "تم حفظ بيانات التحويل بنجاح ✓" else "تعذر الحفظ، تحقق من صلاحيات Firestore"
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text("حفظ بيانات الدفع", fontWeight = FontWeight.Bold, color = Color.Black)
+                                }
+                                paymentSaveStatus?.let { msg ->
+                                    Text(
+                                        msg,
+                                        fontSize = 12.sp,
+                                        color = if (msg.contains("✓")) VerifiedGreen else Color.Red
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (subRequests.isEmpty()) {
+                        item(key = "no_sub_requests") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "لا توجد طلبات ترقية حالياً.",
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                                )
+                            }
+                        }
+                    } else {
+                        items(subRequests, key = { it.id }) { sub ->
+                            val receiptBitmap = remember(sub.receiptBase64) {
+                                if (sub.receiptBase64.isNotBlank()) {
+                                    runCatching {
+                                        val bytes = Base64.decode(sub.receiptBase64, Base64.DEFAULT)
+                                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                    }.getOrNull()
+                                } else null
+                            }
+
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("${sub.plan} • ${sub.paymentMethod}", fontWeight = FontWeight.Bold, color = WarmGold)
+                                        Text(
+                                            when (sub.status) {
+                                                "APPROVED" -> "مفعّل ✓"
+                                                "REJECTED" -> "مرفوض"
+                                                else -> "قيد المراجعة"
+                                            },
+                                            fontSize = 11.sp,
+                                            color = when (sub.status) {
+                                                "APPROVED" -> VerifiedGreen
+                                                "REJECTED" -> Color.Red
+                                                else -> WarmGold
+                                            },
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                    Text("${sub.senderName} (${sub.senderEmail})", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+
+                                    if (receiptBitmap != null) {
+                                        Image(
+                                            bitmap = receiptBitmap.asImageBitmap(),
+                                            contentDescription = "إشعار التحويل",
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(170.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .clickable { fullscreenBitmap = receiptBitmap }
+                                        )
+                                    }
+
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(
+                                            onClick = { FirebaseRepository.updateSubscriptionStatus(sub.id, "APPROVED") {} },
+                                            colors = ButtonDefaults.buttonColors(containerColor = VerifiedGreen),
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) { Text("تفعيل", fontSize = 12.sp, color = Color.White) }
+                                        OutlinedButton(
+                                            onClick = { FirebaseRepository.updateSubscriptionStatus(sub.id, "REJECTED") {} },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) { Text("رفض", fontSize = 12.sp, color = Color.Red) }
+                                        IconButton(onClick = { FirebaseRepository.deleteSubscriptionRequest(sub.id) }) {
+                                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف", tint = Color.Red)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -387,6 +585,30 @@ fun AdminScreen(
             }
         )
     }
+
+    fullscreenBitmap?.let { bmp ->
+        Dialog(
+            onDismissRequest = { fullscreenBitmap = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.92f))
+                    .clickable { fullscreenBitmap = null },
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = "معاينة الصورة كاملة",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp)
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -420,7 +642,8 @@ private fun AdminLawyerCard(
     onSuspend: () -> Unit,
     onDelete: () -> Unit,
     onCall: () -> Unit,
-    onWhatsApp: () -> Unit
+    onWhatsApp: () -> Unit,
+    onPreviewImage: (Bitmap) -> Unit = {}
 ) {
     val context = LocalContext.current
     val cardBitmap = remember(lawyer.cardImageBase64) {
@@ -485,6 +708,7 @@ private fun AdminLawyerCard(
                         .fillMaxWidth()
                         .height(170.dp)
                         .clip(RoundedCornerShape(10.dp))
+                        .clickable { onPreviewImage(cardBitmap) }
                 )
             } else if (lawyer.cardImageUrl.isNotBlank()) {
                 OutlinedButton(
