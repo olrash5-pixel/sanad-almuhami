@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -221,18 +222,48 @@ private fun DelegationRequestCard(request: DelegationRequest) {
                     )
                 }
 
-                Button(
-                    onClick = {
-                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${request.contactPhone}"))
-                        context.startActivity(intent)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = DeepEspresso),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("تواصل", fontSize = 13.sp)
+                    IconButton(
+                        onClick = {
+                            val shareText = buildString {
+                                appendLine("⚖️ طلب إنابة قانونية عبر تطبيق سند المحامي")
+                                appendLine("📌 العنوان: ${request.title}")
+                                appendLine("📍 المكان: ${request.state} - ${request.city} (${request.court})")
+                                appendLine("📅 الموعد: ${request.date}")
+                                appendLine("📝 التفاصيل: ${request.details}")
+                                appendLine("👤 مقدّم الطلب: ${request.requesterName} (${request.requesterCity})")
+                                append("📞 للتواصل: ${request.contactPhone}")
+                            }
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+                            context.startActivity(Intent.createChooser(shareIntent, "مشاركة طلب الإنابة"))
+                        }
+                    ) {
+                        Icon(
+                            Icons.Default.Share,
+                            contentDescription = "مشاركة",
+                            tint = WarmGold
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${request.contactPhone}"))
+                            context.startActivity(intent)
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = DeepEspresso),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("تواصل", fontSize = 13.sp)
+                    }
                 }
             }
         }

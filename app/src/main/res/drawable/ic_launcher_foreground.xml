@@ -1,0 +1,43 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Center pillar of balanced scales -->
+    <path
+        android:fillColor="#C59B27"
+        android:pathData="M52,32h4v38h-4z" />
+    <!-- Top crown circle -->
+    <path
+        android:fillColor="#C59B27"
+        android:pathData="M54,28m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+    <!-- Crossbar -->
+    <path
+        android:fillColor="#C59B27"
+        android:pathData="M34,37h40v3.5h-40z" />
+    <!-- Base -->
+    <path
+        android:fillColor="#C59B27"
+        android:pathData="M42,70h24v4h-24z" />
+    <path
+        android:fillColor="#C59B27"
+        android:pathData="M47,66h14v4h-14z" />
+    <!-- Left pan -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F6EED4"
+        android:strokeWidth="2"
+        android:pathData="M36,40.5L29,55M36,40.5L43,55" />
+    <path
+        android:fillColor="#C59B27"
+        android:pathData="M28,55h16c-1.5,5 -14.5,5 -16,0z" />
+    <!-- Right pan -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F6EED4"
+        android:strokeWidth="2"
+        android:pathData="M72,40.5L65,55M72,40.5L79,55" />
+    <path
+        android:fillColor="#C59B27"
+        android:pathData="M64,55h16c-1.5,5 -14.5,5 -16,0z" />
+</vector>

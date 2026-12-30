@@ -3,9 +3,10 @@ package com.sanadalmuhami.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Balance
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.MenuBook
@@ -13,19 +14,24 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sanadalmuhami.app.data.SampleData
 import com.sanadalmuhami.app.ui.screens.DelegationRequestsScreen
 import com.sanadalmuhami.app.ui.screens.DirectoryScreen
 import com.sanadalmuhami.app.ui.screens.LibraryScreen
 import com.sanadalmuhami.app.ui.screens.ProfileScreen
 import com.sanadalmuhami.app.ui.screens.RegisterScreen
+import com.sanadalmuhami.app.ui.theme.CreamBackground
 import com.sanadalmuhami.app.ui.theme.DeepEspresso
 import com.sanadalmuhami.app.ui.theme.SanadAlMuhamiTheme
 import com.sanadalmuhami.app.ui.theme.WarmGold
+import kotlinx.coroutines.delay
 
 private enum class AppTab(val label: String, val icon: ImageVector) {
     REQUESTS("الإنابات", Icons.Default.Gavel),
@@ -40,8 +46,52 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             SanadAlMuhamiTheme {
-                SanadApp()
+                var showSplash by remember { mutableStateOf(true) }
+
+                LaunchedEffect(Unit) {
+                    delay(1400)
+                    showSplash = false
+                }
+
+                if (showSplash) {
+                    SplashScreen()
+                } else {
+                    SanadApp()
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun SplashScreen() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(DeepEspresso),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Balance,
+                contentDescription = "شعار سند المحامي",
+                tint = WarmGold,
+                modifier = Modifier.size(84.dp)
+            )
+            Text(
+                text = "سند المحامي",
+                color = Color.White,
+                fontSize = 30.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "شبكة المحامين السودانيين والإنابة القانونية",
+                color = CreamBackground.copy(alpha = 0.8f),
+                fontSize = 14.sp
+            )
         }
     }
 }

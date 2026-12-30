@@ -1,5 +1,8 @@
 package com.sanadalmuhami.app.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -27,8 +30,18 @@ fun RegisterScreen(onSubmitted: (String) -> Unit) {
     var city by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
-    var cardSelected by remember { mutableStateOf(false) }
+    var cardUri by remember { mutableStateOf<Uri?>(null) }
     var submitted by remember { mutableStateOf(false) }
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            cardUri = uri
+        }
+    }
+
+    val cardSelected = cardUri != null
 
     Column(
         modifier = Modifier
@@ -106,7 +119,7 @@ fun RegisterScreen(onSubmitted: (String) -> Unit) {
                 OutlinedTextField(
                     value = city,
                     onValueChange = { city = it },
-                    label = { Text("المدينة") },
+                    label = { Text("المدينة / المحلية") },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
@@ -127,7 +140,7 @@ fun RegisterScreen(onSubmitted: (String) -> Unit) {
             )
 
             OutlinedButton(
-                onClick = { cardSelected = true },
+                onClick = { imagePickerLauncher.launch("image/*") },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -141,7 +154,7 @@ fun RegisterScreen(onSubmitted: (String) -> Unit) {
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    if (cardSelected) "تم اختيار صورة بطاقة المحاماة السارية" else "إرفاق صورة بطاقة المحاماة السارية",
+                    if (cardSelected) "تم اختيار صورة البطاقة من الهاتف ✓" else "إرفاق صورة بطاقة المحاماة السارية",
                     color = if (cardSelected) VerifiedGreen else DeepEspresso,
                     fontWeight = FontWeight.Medium
                 )
