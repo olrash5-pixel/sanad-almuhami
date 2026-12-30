@@ -13,8 +13,10 @@ import com.google.firebase.storage.FirebaseStorage
 import com.sanadalmuhami.app.model.DelegationRequest
 import com.sanadalmuhami.app.model.Lawyer
 import com.sanadalmuhami.app.model.LegalResource
+import com.sanadalmuhami.app.model.RequestComment
 import com.sanadalmuhami.app.model.SessionReminder
 import com.sanadalmuhami.app.model.VerificationStatus
+import com.sanadalmuhami.app.model.formatSudanWhatsApp
 
 object FirebaseRepository {
     private val db: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
@@ -24,7 +26,15 @@ object FirebaseRepository {
     private const val COLLECTION_REQUESTS = "delegation_requests"
     private const val COLLECTION_LAWYERS = "lawyers"
 
+    // Only these admin accounts can see and use the Admin Review Panel
+    private val ADMIN_EMAILS = setOf("olrash5@gmail.com")
+
     fun currentUser(): FirebaseUser? = auth.currentUser
+
+    fun isCurrentUserAdmin(): Boolean {
+        val email = auth.currentUser?.email?.lowercase()?.trim() ?: return false
+        return ADMIN_EMAILS.contains(email)
+    }
 
     fun signInWithGoogle(
         activity: Activity,
@@ -88,6 +98,7 @@ object FirebaseRepository {
         request: DelegationRequest,
         onComplete: (Boolean) -> Unit
     ) {
+        val formattedPhone = formatSudanWhatsApp(request.contactPhone)
         val data = hashMapOf(
             "title" to request.title,
             "state" to request.state,
@@ -98,12 +109,59 @@ object FirebaseRepository {
             "details" to request.details,
             "requesterName" to request.requesterName,
             "requesterCity" to request.requesterCity,
-            "contactPhone" to request.contactPhone,
+            "contactPhone" to formattedPhone,
             "offeredFee" to (request.offeredFee ?: "حسب الاتفاق"),
             "ownerId" to (auth.currentUser?.uid ?: "guest"),
             "createdAt" to System.currentTimeMillis()
         )
         db.collection(COLLECTION_REQUESTS)
+            .add(data)
+            .addOnSuccessListener { onComplete(true) }
+            .addOnFailureListener { onComplete(false) }
+    }
+
+    // ---- تعليقات واستفسارات طلب الإنابة ----
+    fun listenToComments(
+        requestId: String,
+        onResult: (List<RequestComment>) -> Unit
+    ): ListenerRegistration {
+        return db.collection(COLLECTION_REQUESTS)
+            .document(requestId)
+            .collection("comments")
+            .orderBy("createdAt", Query.Direction.ASCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) {
+                    onResult(emptyList())
+                    return@addSnapshotListener
+                }
+                val list = snapshot.documents.mapNotNull { doc ->
+                    val text = doc.getString("text") ?: return@mapNotNull null
+                    RequestComment(
+                        id = doc.id,
+                        authorName = doc.getString("authorName") ?: "محامٍ",
+                        text = text,
+                        createdAt = doc.getLong("createdAt") ?: 0L
+                    )
+                }
+                onResult(list)
+            }
+    }
+
+    fun addComment(
+        requestId: String,
+        authorName: String,
+        text: String,
+        onComplete: (Boolean) -> Unit
+    ) {
+        val data = hashMapOf(
+            "authorName" to authorName,
+            "text" to text.trim(),
+            "ownerId" to (auth.currentUser?.uid ?: "guest"),
+            "createdAt" to System.currentTimeMillis()
+        )
+        db.collection(COLLECTION_REQUESTS)
+            .document(requestId)
+            .collection("comments")
             .add(data)
             .addOnSuccessListener { onComplete(true) }
             .addOnFailureListener { onComplete(false) }
@@ -134,8 +192,10 @@ object FirebaseRepository {
                         courts = (doc.get("courts") as? List<String>) ?: emptyList(),
                         specialties = (doc.get("specialties") as? List<String>) ?: emptyList(),
                         phone = doc.getString("phone") ?: "",
-                        whatsapp = doc.getString("whatsapp") ?: "",
+                        whatsapp = formatSudanWhatsApp(doc.getString("whatsapp") ?: doc.getString("phone") ?: ""),
                         officeAddress = doc.getString("officeAddress") ?: "",
+                        cardImageUrl = doc.getString("cardImageUrl") ?: "",
+                        rejectionReason = doc.getString("rejectionReason") ?: "",
                         isAvailableForDelegation = doc.getBoolean("isAvailableForDelegation") ?: true,
                         verificationStatus = status,
                         completedDelegations = (doc.getLong("completedDelegations") ?: 0L).toInt()
@@ -149,11 +209,16 @@ object FirebaseRepository {
     fun updateLawyerVerification(
         lawyerId: String,
         newStatus: VerificationStatus,
+        reason: String = "",
         onComplete: (Boolean) -> Unit
     ) {
+        val updates = hashMapOf<String, Any>(
+            "verificationStatus" to newStatus.name,
+            "rejectionReason" to if (newStatus == VerificationStatus.REJECTED) reason.trim() else ""
+        )
         db.collection(COLLECTION_LAWYERS)
             .document(lawyerId)
-            .update("verificationStatus", newStatus.name)
+            .update(updates)
             .addOnSuccessListener { onComplete(true) }
             .addOnFailureListener { onComplete(false) }
     }
@@ -168,18 +233,21 @@ object FirebaseRepository {
         cardUri: Uri?,
         onResult: (Boolean, String?) -> Unit
     ) {
+        val sudanWa = formatSudanWhatsApp(phone)
+
         fun saveLawyerDoc(cardUrl: String) {
             val data = hashMapOf(
                 "fullName" to fullName,
                 "barNumber" to barNumber,
                 "state" to state,
                 "city" to city,
-                "phone" to phone,
-                "whatsapp" to phone.replace("+", "").trim(),
+                "phone" to phone.trim(),
+                "whatsapp" to sudanWa,
                 "officeAddress" to officeAddress,
                 "courts" to emptyList<String>(),
                 "specialties" to emptyList<String>(),
                 "cardImageUrl" to cardUrl,
+                "rejectionReason" to "",
                 "ownerId" to (auth.currentUser?.uid ?: "guest"),
                 "isAvailableForDelegation" to true,
                 "verificationStatus" to VerificationStatus.PENDING.name,

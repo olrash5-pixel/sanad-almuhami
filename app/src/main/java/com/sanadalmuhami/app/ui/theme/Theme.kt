@@ -1,18 +1,18 @@
 package com.sanadalmuhami.app.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.sp
 import com.sanadalmuhami.app.R
 
 val DeepEspresso = Color(0xFF2B2118)
@@ -23,6 +23,10 @@ val SoftGoldContainer = Color(0xFFF6EED4)
 val VerifiedGreen = Color(0xFF2E7D32)
 val MutedText = Color(0xFF6B5F53)
 val BorderColor = Color(0xFFE6DDD0)
+
+val DarkBackground = Color(0xFF16110D)
+val DarkSurface = Color(0xFF221A14)
+val DarkGoldContainer = Color(0xFF3A2E1A)
 
 val IBMPlexSansArabic = FontFamily(
     Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
@@ -51,7 +55,7 @@ val SanadTypography = Typography(
     labelSmall = BaseTypography.labelSmall.copy(fontFamily = IBMPlexSansArabic)
 )
 
-private val SanadColorScheme = lightColorScheme(
+private val SanadLightColorScheme = lightColorScheme(
     primary = DeepEspresso,
     onPrimary = Color.White,
     primaryContainer = SoftGoldContainer,
@@ -65,11 +69,29 @@ private val SanadColorScheme = lightColorScheme(
     outline = BorderColor
 )
 
+private val SanadDarkColorScheme = darkColorScheme(
+    primary = WarmGold,
+    onPrimary = DarkBackground,
+    primaryContainer = DarkGoldContainer,
+    onPrimaryContainer = CreamBackground,
+    secondary = WarmGold,
+    onSecondary = DarkBackground,
+    background = DarkBackground,
+    onBackground = CreamBackground,
+    surface = DarkSurface,
+    onSurface = CreamBackground,
+    outline = Color(0xFF3E3126)
+)
+
 @Composable
-fun SanadAlMuhamiTheme(content: @Composable () -> Unit) {
+fun SanadAlMuhamiTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit
+) {
+    val colorScheme = if (darkTheme) SanadDarkColorScheme else SanadLightColorScheme
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         MaterialTheme(
-            colorScheme = SanadColorScheme,
+            colorScheme = colorScheme,
             typography = SanadTypography,
             content = content
         )

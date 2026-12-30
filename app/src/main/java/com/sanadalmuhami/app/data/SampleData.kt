@@ -225,6 +225,54 @@ object SampleData {
             title = "ملخص مبادئ وسوابق قضائية مختارة",
             category = "سوابق قضائية",
             summary = "مجموعة من المبادئ المهمة الصادرة عن المحكمة العليا في المنازعات المدنية والعقارية."
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib9",
+            title = "قانون الإجراءات الجنائية السوداني لسنة 1991",
+            category = "قوانين سودانية",
+            summary = "إجراءات التحري، القبض، الضمان، المحاكمة، الاستئناف، وتنفيذ الأحكام الجنائية."
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib10",
+            title = "قانون الأحوال الشخصية للمسلمين لسنة 1991",
+            category = "قوانين سودانية",
+            summary = "أحكام الزواج، الطلاق، النفقة، الحضانة، الوصية، والمواريث."
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib11",
+            title = "قانون الإثبات السوداني لسنة 1994",
+            category = "قوانين سودانية",
+            summary = "وسائل الإثبات، الشهادة، الإقرار، المستندات، والقرينة القضائية."
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib12",
+            title = "قانون الشركات السوداني لسنة 2015",
+            category = "قوانين سودانية",
+            summary = "تأسيس الشركات، الإدارة، الجمعيات العمومية، والتصفية."
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib13",
+            title = "قانون العمل السوداني لسنة 1997",
+            category = "قوانين سودانية",
+            summary = "عقود العمل، الأجور، الإجازات، إنهاء الخدمة، ومكافأة نهاية الخدمة."
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib14",
+            title = "قانون المحاماة السوداني لسنة 1983 وتعديلاته",
+            category = "قوانين سودانية",
+            summary = "شروط القيد، حقوق وواجبات المحامي، آداب المهنة، والمساءلة."
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib15",
+            title = "قانون تسوية الأراضي وتسجيلها لسنة 1925",
+            category = "قوانين سودانية",
+            summary = "أسس تسجيل الأراضي، نقل الملكية، الرهن، والمنازعات العقارية."
+        ),
+        com.sanadalmuhami.app.model.LegalResource(
+            id = "lib16",
+            title = "قانون التحكيم السوداني لسنة 2016",
+            category = "قوانين سودانية",
+            summary = "اتفاق التحكيم، تشكيل الهيئة، إصدار القرار، وتنفيذه."
         )
     )
 

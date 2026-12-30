@@ -17,6 +17,8 @@ data class Lawyer(
     val phone: String,
     val whatsapp: String,
     val officeAddress: String,
+    val cardImageUrl: String = "",
+    val rejectionReason: String = "",
     val isAvailableForDelegation: Boolean = true,
     val verificationStatus: VerificationStatus = VerificationStatus.VERIFIED,
     val completedDelegations: Int = 0
@@ -37,6 +39,13 @@ data class DelegationRequest(
     val offeredFee: String? = null
 )
 
+data class RequestComment(
+    val id: String,
+    val authorName: String,
+    val text: String,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 data class LegalResource(
     val id: String,
     val title: String,
@@ -55,3 +64,17 @@ data class SessionReminder(
     val time: String,
     val notes: String = ""
 )
+
+/**
+ * Formats any Sudanese phone number into international WhatsApp format (249XXXXXXXXX).
+ */
+fun formatSudanWhatsApp(raw: String): String {
+    val digits = raw.filter { it.isDigit() }
+    return when {
+        digits.startsWith("249") -> digits
+        digits.startsWith("00249") -> digits.removePrefix("00")
+        digits.startsWith("0") -> "249" + digits.removePrefix("0")
+        digits.length == 9 -> "249$digits"
+        else -> digits
+    }
+}

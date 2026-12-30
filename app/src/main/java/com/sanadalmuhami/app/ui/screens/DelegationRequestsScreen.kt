@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
@@ -23,8 +24,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sanadalmuhami.app.data.FirebaseRepository
 import com.sanadalmuhami.app.data.SampleData
 import com.sanadalmuhami.app.model.DelegationRequest
+import com.sanadalmuhami.app.model.RequestComment
+import com.sanadalmuhami.app.model.formatSudanWhatsApp
 import com.sanadalmuhami.app.ui.theme.*
 
 @Composable
@@ -35,6 +39,7 @@ fun DelegationRequestsScreen(
     var selectedState by remember { mutableStateOf("الكل") }
     var selectedLocality by remember { mutableStateOf("الكل") }
     var showAddDialog by remember { mutableStateOf(false) }
+    var commentTargetRequest by remember { mutableStateOf<DelegationRequest?>(null) }
 
     val localities = remember(selectedState) {
         if (selectedState == "الكل") emptyList()
@@ -64,8 +69,8 @@ fun DelegationRequestsScreen(
                         },
                         label = { Text(state, fontSize = 13.sp) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = DeepEspresso,
-                            selectedLabelColor = Color.White
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                         )
                     )
                 }
@@ -96,7 +101,7 @@ fun DelegationRequestsScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("لا توجد طلبات إنابة في هذا الاختيار حالياً", color = MutedText)
+                    Text("لا توجد طلبات إنابة في هذا الاختيار حالياً", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                 }
             } else {
                 LazyColumn(
@@ -104,7 +109,10 @@ fun DelegationRequestsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(filtered, key = { it.id }) { req ->
-                        DelegationRequestCard(req)
+                        DelegationRequestCard(
+                            request = req,
+                            onOpenComments = { commentTargetRequest = req }
+                        )
                     }
                 }
             }
@@ -131,17 +139,28 @@ fun DelegationRequestsScreen(
             }
         )
     }
+
+    commentTargetRequest?.let { req ->
+        CommentsDialog(
+            request = req,
+            onDismiss = { commentTargetRequest = null }
+        )
+    }
 }
 
 @Composable
-private fun DelegationRequestCard(request: DelegationRequest) {
+private fun DelegationRequestCard(
+    request: DelegationRequest,
+    onOpenComments: () -> Unit
+) {
     val context = LocalContext.current
+    val waNumber = remember(request.contactPhone) { formatSudanWhatsApp(request.contactPhone) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = CardSurface),
-        border = BorderStroke(1.dp, BorderColor),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -151,21 +170,21 @@ private fun DelegationRequestCard(request: DelegationRequest) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    color = SoftGoldContainer,
+                    color = MaterialTheme.colorScheme.primaryContainer,
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
                         text = request.taskType,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         fontSize = 12.sp,
-                        color = DeepEspresso,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
                 Text(
                     text = "${request.state} - ${request.city}",
                     fontSize = 12.sp,
-                    color = MutedText
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                 )
             }
 
@@ -174,100 +193,189 @@ private fun DelegationRequestCard(request: DelegationRequest) {
                 text = request.title,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
-                color = DeepEspresso
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Spacer(modifier = Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.LocationOn, contentDescription = null, tint = WarmGold, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(request.court, fontSize = 13.sp, color = MutedText)
+                Text(request.court, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
             }
 
             Spacer(modifier = Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Schedule, contentDescription = null, tint = WarmGold, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(request.date, fontSize = 13.sp, color = MutedText)
+                Text(request.date, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
             }
 
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = request.details,
                 fontSize = 14.sp,
-                color = DeepEspresso,
+                color = MaterialTheme.colorScheme.onSurface,
                 lineHeight = 20.sp
             )
 
             Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = BorderColor)
-            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            Spacer(modifier = Modifier.height(8.dp))
 
+            Text(
+                text = "مقدّم الطلب: ${request.requesterName} (${request.requesterCity}) • ${request.offeredFee ?: "حسب الاتفاق"}",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            )
+            if (request.contactPhone.isNotBlank()) {
+                Text(
+                    text = "رقم التواصل: +$waNumber",
+                    fontSize = 12.sp,
+                    color = WarmGold,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "مقدّم الطلب: ${request.requesterName}",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = DeepEspresso
-                    )
-                    Text(
-                        text = "من: ${request.requesterCity} • ${request.offeredFee ?: "حسب الاتفاق"}",
-                        fontSize = 12.sp,
-                        color = MutedText
-                    )
+                IconButton(onClick = onOpenComments) {
+                    Icon(Icons.Default.Chat, contentDescription = "تعليقات واستفسارات", tint = WarmGold)
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    IconButton(
-                        onClick = {
-                            val shareText = buildString {
-                                appendLine("⚖️ طلب إنابة قانونية عبر تطبيق سند المحامي")
-                                appendLine("📌 العنوان: ${request.title}")
-                                appendLine("📍 المكان: ${request.state} - ${request.city} (${request.court})")
-                                appendLine("📅 الموعد: ${request.date}")
-                                appendLine("📝 التفاصيل: ${request.details}")
-                                appendLine("👤 مقدّم الطلب: ${request.requesterName} (${request.requesterCity})")
-                                append("📞 للتواصل: ${request.contactPhone}")
-                            }
+                IconButton(
+                    onClick = {
+                        val shareText = buildString {
+                            appendLine("⚖️ طلب إنابة قانونية عبر تطبيق سند المحامي")
+                            appendLine("📌 العنوان: ${request.title}")
+                            appendLine("📍 المكان: ${request.state} - ${request.city} (${request.court})")
+                            appendLine("📅 الموعد: ${request.date}")
+                            appendLine("📝 التفاصيل: ${request.details}")
+                            appendLine("👤 مقدّم الطلب: ${request.requesterName} (${request.requesterCity})")
+                            append("📞 للتواصل: +$waNumber")
+                        }
+                        runCatching {
                             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, shareText)
                             }
                             context.startActivity(Intent.createChooser(shareIntent, "مشاركة طلب الإنابة"))
                         }
-                    ) {
-                        Icon(
-                            Icons.Default.Share,
-                            contentDescription = "مشاركة",
-                            tint = WarmGold
-                        )
                     }
+                ) {
+                    Icon(Icons.Default.Share, contentDescription = "مشاركة", tint = WarmGold)
+                }
 
-                    Button(
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${request.contactPhone}"))
-                            context.startActivity(intent)
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = DeepEspresso),
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("تواصل", fontSize = 13.sp)
-                    }
+                Spacer(modifier = Modifier.weight(1f))
+
+                OutlinedButton(
+                    onClick = {
+                        if (waNumber.isNotBlank()) {
+                            runCatching {
+                                val waIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$waNumber"))
+                                context.startActivity(waIntent)
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, VerifiedGreen),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text("واتساب", fontSize = 12.sp, color = VerifiedGreen, fontWeight = FontWeight.Bold)
+                }
+
+                Button(
+                    onClick = {
+                        if (request.contactPhone.isNotBlank()) {
+                            runCatching {
+                                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:+$waNumber"))
+                                context.startActivity(intent)
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("اتصال", fontSize = 12.sp)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun CommentsDialog(
+    request: DelegationRequest,
+    onDismiss: () -> Unit
+) {
+    var comments by remember { mutableStateOf<List<RequestComment>>(emptyList()) }
+    var newText by remember { mutableStateOf("") }
+
+    DisposableEffect(request.id) {
+        val listener = FirebaseRepository.listenToComments(request.id) { comments = it }
+        onDispose { listener.remove() }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("استفسارات وتعليقات الطلب", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (comments.isEmpty()) {
+                    Text("لا توجد استفسارات بعد. كن أول من يعلّق أو يوضح!", fontSize = 13.sp, color = MutedText)
+                } else {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.heightIn(max = 220.dp)
+                    ) {
+                        items(comments, key = { it.id }) { c ->
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp)) {
+                                    Text(c.authorName, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WarmGold)
+                                    Text(c.text, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                                }
+                            }
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = newText,
+                    onValueChange = { newText = it },
+                    label = { Text("اكتب استفسارك أو توضيحك...") },
+                    maxLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (newText.isNotBlank()) {
+                        val author = FirebaseRepository.currentUser()?.email?.substringBefore("@") ?: "محامٍ"
+                        FirebaseRepository.addComment(request.id, author, newText) { ok ->
+                            if (ok) newText = ""
+                        }
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+            ) {
+                Text("إرسال")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("إغلاق") }
+        }
+    )
 }
 
 @Composable
@@ -280,6 +388,7 @@ private fun AddDelegationDialog(
     var city by remember { mutableStateOf("") }
     var court by remember { mutableStateOf("") }
     var date by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
     var details by remember { mutableStateOf("") }
 
     AlertDialog(
@@ -304,7 +413,7 @@ private fun AddDelegationDialog(
                 OutlinedTextField(
                     value = city,
                     onValueChange = { city = it },
-                    label = { Text("المدينة") },
+                    label = { Text("المدينة / المحلية") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -323,6 +432,13 @@ private fun AddDelegationDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text("رقم التواصل / واتساب (يُضاف +249 تلقائياً)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
                     value = details,
                     onValueChange = { details = it },
                     label = { Text("التفاصيل") },
@@ -334,7 +450,7 @@ private fun AddDelegationDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    if (title.isNotBlank() && city.isNotBlank()) {
+                    if (title.isNotBlank() && city.isNotBlank() && phone.isNotBlank()) {
                         onSubmit(
                             DelegationRequest(
                                 id = "r_${System.currentTimeMillis()}",
@@ -345,15 +461,15 @@ private fun AddDelegationDialog(
                                 taskType = "إنابة جديدة",
                                 date = date.trim().ifBlank { "قريباً" },
                                 details = details.trim().ifBlank { "التفاصيل عند التواصل" },
-                                requesterName = "حسابي",
-                                requesterCity = "السودان",
-                                contactPhone = "0912345678",
+                                requesterName = FirebaseRepository.currentUser()?.email?.substringBefore("@") ?: "محامٍ",
+                                requesterCity = city.trim(),
+                                contactPhone = formatSudanWhatsApp(phone),
                                 offeredFee = "حسب الاتفاق"
                             )
                         )
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = DeepEspresso)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text("نشر مجاناً")
             }

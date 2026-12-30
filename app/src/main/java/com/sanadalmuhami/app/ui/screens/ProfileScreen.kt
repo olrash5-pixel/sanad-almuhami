@@ -1,6 +1,8 @@
 package com.sanadalmuhami.app.ui.screens
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +16,7 @@ import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -41,6 +44,10 @@ fun ProfileScreen(
     var authMessage by remember { mutableStateOf<String?>(null) }
     var isAuthLoading by remember { mutableStateOf(false) }
     var showAdminDialog by remember { mutableStateOf(false) }
+    var rejectTargetLawyer by remember { mutableStateOf<Lawyer?>(null) }
+    var rejectReason by remember { mutableStateOf("") }
+
+    val isAdmin = remember(currentUserEmail) { FirebaseRepository.isCurrentUserAdmin() }
 
     val pendingLawyers = remember(lawyers) {
         lawyers.filter { it.verificationStatus == VerificationStatus.PENDING }
@@ -56,8 +63,8 @@ fun ProfileScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = CardSurface),
-            border = BorderStroke(1.dp, BorderColor)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ) {
             Row(
                 modifier = Modifier.padding(16.dp),
@@ -66,7 +73,7 @@ fun ProfileScreen(
                 Icon(
                     Icons.Default.AccountCircle,
                     contentDescription = null,
-                    tint = DeepEspresso,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(56.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
@@ -75,7 +82,7 @@ fun ProfileScreen(
                         text = currentUserEmail ?: registeredName ?: "حساب محامٍ",
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = DeepEspresso
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -95,17 +102,17 @@ fun ProfileScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = CardSurface),
-            border = BorderStroke(1.dp, BorderColor)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("تسجيل الدخول بحساب Google", fontWeight = FontWeight.Bold, color = DeepEspresso)
+                Text("تسجيل الدخول بحساب Google", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
 
                 if (currentUserEmail != null) {
-                    Text("أنت مسجّل الدخول حالياً بـ: $currentUserEmail", fontSize = 13.sp, color = MutedText)
+                    Text("أنت مسجّل الدخول حالياً بـ: $currentUserEmail", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
                     OutlinedButton(
                         onClick = {
                             FirebaseRepository.signOut()
@@ -115,13 +122,13 @@ fun ProfileScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("تسجيل الخروج", color = DeepEspresso)
+                        Text("تسجيل الخروج", color = MaterialTheme.colorScheme.onSurface)
                     }
                 } else {
                     Text(
                         "دخول سريع وآمن بحساب Google الخاص بك بدون الحاجة لكلمة مرور.",
                         fontSize = 13.sp,
-                        color = MutedText
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                     )
                     Button(
                         enabled = !isAuthLoading && activity != null,
@@ -143,7 +150,7 @@ fun ProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = DeepEspresso),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(Icons.Default.Login, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -166,8 +173,8 @@ fun ProfileScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = CardSurface),
-            border = BorderStroke(1.dp, BorderColor)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ) {
             Row(
                 modifier = Modifier
@@ -177,8 +184,8 @@ fun ProfileScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("متاح لاستلام طلبات الإنابة", fontWeight = FontWeight.Bold, color = DeepEspresso)
-                    Text("عند التفعيل يظهر اسمك لزملائك كمحامٍ متاح حالياً.", fontSize = 12.sp, color = MutedText)
+                    Text("متاح لاستلام طلبات الإنابة", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text("عند التفعيل يظهر اسمك لزملائك كمحامٍ متاح حالياً.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
                 }
                 Switch(
                     checked = available,
@@ -192,7 +199,7 @@ fun ProfileScreen(
         OutlinedButton(
             onClick = {
                 FirebaseRepository.subscribeToGeneralAlerts()
-                authMessage = "تم تفعيل إشعارات طلبات الإنابة الجديدة ✓"
+                authMessage = "تم تفعيل إشعارات طلبات الإنابة الجديدة بصوت ✓"
             },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
@@ -200,23 +207,25 @@ fun ProfileScreen(
         ) {
             Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = WarmGold)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("تفعيل إشعارات الإنابات الجديدة", color = DeepEspresso, fontWeight = FontWeight.SemiBold)
+            Text("تفعيل إشعارات الإنابات الجديدة", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
         }
 
-        // Admin Review Panel Button
-        Button(
-            onClick = { showAdminDialog = true },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = Color.White)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                "لوحة الأدمن • مراجعة طلبات التوثيق (${pendingLawyers.size})",
-                color = Color.White,
-                fontWeight = FontWeight.Bold
-            )
+        // Admin Review Panel Button — ONLY visible to Admin accounts
+        if (isAdmin) {
+            Button(
+                onClick = { showAdminDialog = true },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = Color.White)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    "لوحة الأدمن • مراجعة طلبات التوثيق (${pendingLawyers.size})",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 
@@ -230,18 +239,39 @@ fun ProfileScreen(
                 } else {
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.heightIn(max = 320.dp)
+                        modifier = Modifier.heightIn(max = 360.dp)
                     ) {
                         items(pendingLawyers, key = { it.id }) { lawyer ->
                             Surface(
-                                color = CreamBackground,
+                                color = MaterialTheme.colorScheme.background,
                                 shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, BorderColor),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(lawyer.fullName, fontWeight = FontWeight.Bold, color = DeepEspresso)
-                                    Text("رقم القيد: ${lawyer.barNumber} • ${lawyer.state} - ${lawyer.city}", fontSize = 12.sp, color = MutedText)
+                                    Text(lawyer.fullName, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                    Text("رقم القيد: ${lawyer.barNumber} • ${lawyer.state} - ${lawyer.city}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+
+                                    if (lawyer.cardImageUrl.isNotBlank()) {
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        OutlinedButton(
+                                            onClick = {
+                                                runCatching {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(lawyer.cardImageUrl)))
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) {
+                                            Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text("معاينة صورة البطاقة", fontSize = 12.sp)
+                                        }
+                                    } else {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text("لم تُرفع صورة البطاقة (تحقق من تفعيل Firebase Storage).", fontSize = 11.sp, color = Color(0xFFD97706))
+                                    }
+
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Button(
@@ -256,7 +286,8 @@ fun ProfileScreen(
                                         }
                                         OutlinedButton(
                                             onClick = {
-                                                FirebaseRepository.updateLawyerVerification(lawyer.id, VerificationStatus.REJECTED) {}
+                                                rejectTargetLawyer = lawyer
+                                                rejectReason = ""
                                             },
                                             modifier = Modifier.weight(1f),
                                             shape = RoundedCornerShape(8.dp)
@@ -273,6 +304,42 @@ fun ProfileScreen(
             confirmButton = {
                 TextButton(onClick = { showAdminDialog = false }) {
                     Text("إغلاق")
+                }
+            }
+        )
+    }
+
+    rejectTargetLawyer?.let { target ->
+        AlertDialog(
+            onDismissRequest = { rejectTargetLawyer = null },
+            title = { Text("سبب رفض طلب ${target.fullName}", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+            text = {
+                OutlinedTextField(
+                    value = rejectReason,
+                    onValueChange = { rejectReason = it },
+                    label = { Text("اكتب المطلوب تعديله (مثلاً: صورة البطاقة غير واضحة)") },
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        FirebaseRepository.updateLawyerVerification(
+                            lawyerId = target.id,
+                            newStatus = VerificationStatus.REJECTED,
+                            reason = rejectReason
+                        ) {}
+                        rejectTargetLawyer = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                ) {
+                    Text("تأكيد الرفض")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { rejectTargetLawyer = null }) {
+                    Text("إلغاء")
                 }
             }
         )
