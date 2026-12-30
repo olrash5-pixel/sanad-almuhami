@@ -61,6 +61,7 @@ fun AdminScreen(
     var announcementStatus by remember { mutableStateOf<String?>(null) }
     var tickets by remember { mutableStateOf<List<SupportTicket>>(emptyList()) }
     var subRequests by remember { mutableStateOf<List<SubscriptionRequest>>(emptyList()) }
+    var activateTargetSub by remember { mutableStateOf<SubscriptionRequest?>(null) }
     var fullscreenBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var accountNameDraft by remember { mutableStateOf("") }
     var bankakDraft by remember { mutableStateOf("") }
@@ -532,7 +533,7 @@ fun AdminScreen(
 
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Button(
-                                            onClick = { FirebaseRepository.updateSubscriptionStatus(sub.id, "APPROVED", sub.ownerId) {} },
+                                            onClick = { activateTargetSub = sub },
                                             colors = ButtonDefaults.buttonColors(containerColor = VerifiedGreen),
                                             modifier = Modifier.weight(1f),
                                             shape = RoundedCornerShape(8.dp)
@@ -585,6 +586,83 @@ fun AdminScreen(
             },
             dismissButton = {
                 TextButton(onClick = { rejectTarget = null }) { Text("إلغاء") }
+            }
+        )
+    }
+
+    activateTargetSub?.let { targetSub ->
+        AlertDialog(
+            onDismissRequest = { activateTargetSub = null },
+            title = {
+                Text(
+                    "تأكيد تفعيل باقة ${targetSub.senderName}",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "الطلب المسجّل: ${targetSub.plan} • ${targetSub.paymentMethod}\nاختر المدة بناءً على المبلغ الفعلي في الإيصال:",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                    )
+                    Button(
+                        onClick = {
+                            FirebaseRepository.updateSubscriptionStatus(
+                                requestId = targetSub.id,
+                                newStatus = "APPROVED",
+                                ownerId = targetSub.ownerId,
+                                selectedPlan = "برو شهري",
+                                durationDays = 30
+                            ) {}
+                            activateTargetSub = null
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = VerifiedGreen),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("برو شهري (30 يوم) • 10,000 ج.س", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Button(
+                        onClick = {
+                            FirebaseRepository.updateSubscriptionStatus(
+                                requestId = targetSub.id,
+                                newStatus = "APPROVED",
+                                ownerId = targetSub.ownerId,
+                                selectedPlan = "برو سنوي",
+                                durationDays = 365
+                            ) {}
+                            activateTargetSub = null
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = WarmGold),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("برو سنوي (365 يوم) • 90,000 ج.س", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Button(
+                        onClick = {
+                            FirebaseRepository.updateSubscriptionStatus(
+                                requestId = targetSub.id,
+                                newStatus = "APPROVED",
+                                ownerId = targetSub.ownerId,
+                                selectedPlan = "مكتب قانوني",
+                                durationDays = 30
+                            ) {}
+                            activateTargetSub = null
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("مكتب قانوني (30 يوم) • 25,000 ج.س", color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { activateTargetSub = null }) { Text("إلغاء") }
             }
         )
     }

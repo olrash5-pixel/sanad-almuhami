@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Chat
@@ -444,11 +445,32 @@ private fun AddDelegationDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                val pickerContext = androidx.compose.ui.platform.LocalContext.current
                 OutlinedTextField(
                     value = date,
                     onValueChange = { date = it },
-                    label = { Text("التاريخ / الوقت") },
+                    label = { Text("التاريخ / الوقت (اختر من التقويم)") },
                     singleLine = true,
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            val cal = java.util.Calendar.getInstance()
+                            android.app.DatePickerDialog(
+                                pickerContext,
+                                { _, year, month, day ->
+                                    date = String.format("%04d-%02d-%02d", year, month + 1, day)
+                                },
+                                cal.get(java.util.Calendar.YEAR),
+                                cal.get(java.util.Calendar.MONTH),
+                                cal.get(java.util.Calendar.DAY_OF_MONTH)
+                            ).show()
+                        }) {
+                            Icon(
+                                imageVector = Icons.Rounded.CalendarMonth,
+                                contentDescription = "اختيار التاريخ",
+                                tint = WarmGold
+                            )
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -481,7 +503,11 @@ private fun AddDelegationDialog(
                                 taskType = "إنابة جديدة",
                                 date = date.trim().ifBlank { "قريباً" },
                                 details = details.trim().ifBlank { "التفاصيل عند التواصل" },
-                                requesterName = FirebaseRepository.currentUser()?.email?.substringBefore("@") ?: "محامٍ",
+                                requesterName = context.getSharedPreferences("sanad_prefs", android.content.Context.MODE_PRIVATE)
+                                    .getString("display_name", null)
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?: FirebaseRepository.currentUser()?.displayName?.takeIf { it.isNotBlank() }
+                                    ?: "محامٍ",
                                 requesterCity = city.trim(),
                                 contactPhone = formatSudanWhatsApp(phone),
                                 offeredFee = "حسب الاتفاق"

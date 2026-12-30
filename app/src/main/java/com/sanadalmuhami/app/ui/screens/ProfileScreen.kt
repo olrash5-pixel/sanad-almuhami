@@ -90,6 +90,17 @@ fun ProfileScreen(
     val pendingLawyers = remember(lawyers) {
         lawyers.filter { it.verificationStatus == VerificationStatus.PENDING }
     }
+    val prefs = remember { context.getSharedPreferences("sanad_prefs", android.content.Context.MODE_PRIVATE) }
+    var displayName by remember {
+        mutableStateOf(
+            prefs.getString("display_name", null)?.takeIf { it.isNotBlank() }
+                ?: registeredName?.takeIf { it.isNotBlank() }
+                ?: FirebaseRepository.currentUser()?.displayName?.takeIf { it.isNotBlank() }
+                ?: ""
+        )
+    }
+    var showEditNameDialog by remember { mutableStateOf(false) }
+    var nameDraft by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -115,9 +126,9 @@ fun ProfileScreen(
                     modifier = Modifier.size(56.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = currentUserEmail ?: registeredName ?: "حساب محامٍ",
+                        text = displayName.ifBlank { currentUserEmail ?: "حساب محامٍ" },
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -132,6 +143,14 @@ fun ProfileScreen(
                             color = VerifiedGreen
                         )
                     }
+                }
+                TextButton(
+                    onClick = {
+                        nameDraft = displayName
+                        showEditNameDialog = true
+                    }
+                ) {
+                    Text("تعديل الاسم", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = WarmGold)
                 }
             }
         }
@@ -810,6 +829,47 @@ fun ProfileScreen(
                 TextButton(onClick = { rejectTargetLawyer = null }) {
                     Text("إلغاء")
                 }
+            }
+        )
+    }
+
+    if (showEditNameDialog) {
+        AlertDialog(
+            onDismissRequest = { showEditNameDialog = false },
+            title = { Text("تعديل الاسم الظاهر", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+            text = {
+                OutlinedTextField(
+                    value = nameDraft,
+                    onValueChange = { nameDraft = it },
+                    label = { Text("الاسم الذي سيظهر في الطلبات") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val cleaned = nameDraft.trim()
+                        if (cleaned.isNotBlank()) {
+                            displayName = cleaned
+                            prefs.edit().putString("display_name", cleaned).apply()
+                            FirebaseRepository.currentUser()?.let { user ->
+                                val req = com.google.firebase.auth.UserProfileChangeRequest.Builder()
+                                    .setDisplayName(cleaned)
+                                    .build()
+                                user.updateProfile(req)
+                            }
+                            authMessage = "تم تحديث اسمك بنجاح ✓"
+                        }
+                        showEditNameDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = WarmGold)
+                ) {
+                    Text("حفظ", color = Color.Black, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditNameDialog = false }) { Text("إلغاء") }
             }
         )
     }

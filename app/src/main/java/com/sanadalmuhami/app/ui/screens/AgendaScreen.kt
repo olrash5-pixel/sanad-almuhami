@@ -176,11 +176,32 @@ private fun AddSessionDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                val dialogContext = androidx.compose.ui.platform.LocalContext.current
                 OutlinedTextField(
                     value = date,
                     onValueChange = { date = it },
-                    label = { Text("التاريخ (مثال: 2027-01-10)") },
+                    label = { Text("التاريخ (اختر من التقويم أو اكتب)") },
                     singleLine = true,
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            val cal = java.util.Calendar.getInstance()
+                            android.app.DatePickerDialog(
+                                dialogContext,
+                                { _, year, month, day ->
+                                    date = String.format("%04d-%02d-%02d", year, month + 1, day)
+                                },
+                                cal.get(java.util.Calendar.YEAR),
+                                cal.get(java.util.Calendar.MONTH),
+                                cal.get(java.util.Calendar.DAY_OF_MONTH)
+                            ).show()
+                        }) {
+                            Icon(
+                                imageVector = Icons.Rounded.CalendarMonth,
+                                contentDescription = "اختيار التاريخ",
+                                tint = WarmGold
+                            )
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(

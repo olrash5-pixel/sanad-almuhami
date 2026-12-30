@@ -206,6 +206,8 @@ object FirebaseRepository {
                         rejectionReason = doc.getString("rejectionReason") ?: "",
                         isAvailableForDelegation = doc.getBoolean("isAvailableForDelegation") ?: true,
                         isPro = doc.getBoolean("isPro") ?: false,
+                        proPlan = doc.getString("proPlan") ?: "",
+                        proExpiresAt = doc.getLong("proExpiresAt") ?: 0L,
                         isFounder = doc.getBoolean("isFounder") ?: false,
                         verificationStatus = status,
                         completedDelegations = (doc.getLong("completedDelegations") ?: 0L).toInt(),
@@ -580,6 +582,8 @@ object FirebaseRepository {
         requestId: String,
         newStatus: String,
         ownerId: String = "",
+        selectedPlan: String = "",
+        durationDays: Int = 30,
         onComplete: (Boolean) -> Unit
     ) {
         db.collection("subscription_requests")
@@ -588,12 +592,18 @@ object FirebaseRepository {
             .addOnSuccessListener {
                 if (ownerId.isNotBlank() && ownerId != "guest") {
                     val isPro = (newStatus == "APPROVED")
+                    val expiresAt = if (isPro) System.currentTimeMillis() + (durationDays * 86_400_000L) else 0L
+                    val updates = hashMapOf<String, Any>(
+                        "isPro" to isPro,
+                        "proPlan" to if (isPro) selectedPlan else "",
+                        "proExpiresAt" to expiresAt
+                    )
                     db.collection("lawyers")
                         .whereEqualTo("ownerId", ownerId)
                         .get()
                         .addOnSuccessListener { querySnapshot ->
                             for (doc in querySnapshot.documents) {
-                                doc.reference.update("isPro", isPro)
+                                doc.reference.update(updates)
                             }
                             onComplete(true)
                         }
