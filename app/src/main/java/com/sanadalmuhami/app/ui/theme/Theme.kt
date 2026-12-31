@@ -37,7 +37,7 @@ val WarmGold = Color(0xFFC59B27)
 val CreamBackground = Color(0xFFFBF8F2)
 val CardSurface = Color(0xFFFFFFFF)
 val SoftGoldContainer = Color(0xFFF6EED4)
-val VerifiedGreen = Color(0xFF2E7D32)
+val VerifiedGreen = Color(0xFF4ADE80)
 val MutedText = Color(0xFF6B5F53)
 val BorderColor = Color(0xFFE6DDD0)
 
@@ -117,32 +117,25 @@ fun SanadAlMuhamiTheme(
 
 @Composable
 fun ProBadge(label: String = "برو") {
-    val goldGradient = Brush.horizontalGradient(
-        colors = listOf(
-            Color(0xFFB8860B),
-            Color(0xFFF3D27A),
-            Color(0xFFC59B27)
-        )
-    )
     Row(
         modifier = Modifier
-            .background(brush = goldGradient, shape = RoundedCornerShape(50))
-            .border(width = 0.8.dp, color = Color(0xFFFFF0B8), shape = RoundedCornerShape(50))
+            .background(color = WarmGold.copy(alpha = 0.12f), shape = RoundedCornerShape(50))
+            .border(width = 1.dp, color = WarmGold.copy(alpha = 0.85f), shape = RoundedCornerShape(50))
             .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = Icons.Rounded.WorkspacePremium,
             contentDescription = label,
-            tint = DeepEspresso,
+            tint = WarmGold,
             modifier = Modifier.size(13.dp)
         )
         Spacer(modifier = Modifier.width(3.dp))
         Text(
             text = label,
-            color = DeepEspresso,
+            color = WarmGold,
             fontSize = 10.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.Bold
         )
     }
 }

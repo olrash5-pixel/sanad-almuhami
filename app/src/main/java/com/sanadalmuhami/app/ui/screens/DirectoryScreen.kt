@@ -69,72 +69,99 @@ fun DirectoryScreen(
         )
     }
 
+    var showFilters by remember { mutableStateOf(false) }
+    val hasActiveFilter = selectedState != "الكل" || selectedLocality != "الكل" || selectedSpecialty != "الكل"
+
     Column(modifier = Modifier.fillMaxSize()) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = { Text("ابحث بالاسم، المدينة، أو المحكمة...") },
-            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = WarmGold) },
-            singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp)
-        )
-
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(SampleData.sudanStates) { state ->
-                FilterChip(
-                    selected = selectedState == state,
-                    onClick = {
-                        selectedState = state
-                        selectedLocality = "الكل"
-                    },
-                    label = { Text(state, fontSize = 12.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                    )
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("ابحث بالاسم، المدينة، أو المحكمة...", fontSize = 13.sp) },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = WarmGold) },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedButton(
+                onClick = { showFilters = !showFilters },
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(
+                    width = if (showFilters || hasActiveFilter) 1.5.dp else 1.dp,
+                    color = if (showFilters || hasActiveFilter) WarmGold else MaterialTheme.colorScheme.outline
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp)
+            ) {
+                Text(
+                    text = if (hasActiveFilter) "تصفية ●" else "تصفية",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (showFilters || hasActiveFilter) WarmGold else MaterialTheme.colorScheme.onSurface
                 )
             }
         }
 
-        if (localities.isNotEmpty()) {
+        if (showFilters) {
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(localities) { locality ->
+                items(SampleData.sudanStates) { state ->
                     FilterChip(
-                        selected = selectedLocality == locality,
-                        onClick = { selectedLocality = locality },
-                        label = { Text(locality, fontSize = 12.sp) },
+                        selected = selectedState == state,
+                        onClick = {
+                            selectedState = state
+                            selectedLocality = "الكل"
+                        },
+                        label = { Text(state, fontSize = 12.sp) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    )
+                }
+            }
+
+            if (localities.isNotEmpty()) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(localities) { locality ->
+                        FilterChip(
+                            selected = selectedLocality == locality,
+                            onClick = { selectedLocality = locality },
+                            label = { Text(locality, fontSize = 12.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = WarmGold,
+                                selectedLabelColor = Color.White
+                            )
+                        )
+                    }
+                }
+            }
+
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(SampleData.specialties) { spec ->
+                    FilterChip(
+                        selected = selectedSpecialty == spec,
+                        onClick = { selectedSpecialty = spec },
+                        label = { Text(spec, fontSize = 12.sp) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = WarmGold,
                             selectedLabelColor = Color.White
                         )
                     )
                 }
-            }
-        }
-
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(SampleData.specialties) { spec ->
-                FilterChip(
-                    selected = selectedSpecialty == spec,
-                    onClick = { selectedSpecialty = spec },
-                    label = { Text(spec, fontSize = 12.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = WarmGold,
-                        selectedLabelColor = Color.White
-                    )
-                )
             }
         }
 
@@ -217,8 +244,9 @@ private fun LawyerCard(lawyer: Lawyer) {
             }
 
             Spacer(modifier = Modifier.height(6.dp))
+            val specText = lawyer.specialties.filter { it.isNotBlank() }.joinToString("، ")
             Text(
-                text = "رقم القيد: ${lawyer.barNumber} • ${lawyer.specialties.joinToString("، ")}",
+                text = if (specText.isNotBlank()) "رقم القيد: ${lawyer.barNumber} • $specText" else "رقم القيد: ${lawyer.barNumber}",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
@@ -234,12 +262,15 @@ private fun LawyerCard(lawyer: Lawyer) {
                 )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "المحاكم: ${lawyer.courts.joinToString(" • ")}",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-            )
+            val courtsText = lawyer.courts.filter { it.isNotBlank() }.joinToString(" • ")
+            if (courtsText.isNotBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "المحاكم: $courtsText",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                )
+            }
 
             val prefs = remember { context.getSharedPreferences("sanad_prefs", android.content.Context.MODE_PRIVATE) }
             val currentUid = remember { com.sanadalmuhami.app.data.FirebaseRepository.currentUser()?.uid ?: "guest" }

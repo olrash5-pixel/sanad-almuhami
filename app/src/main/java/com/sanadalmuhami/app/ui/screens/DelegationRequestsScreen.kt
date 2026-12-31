@@ -142,7 +142,7 @@ fun DelegationRequestsScreen(
         FloatingActionButton(
             onClick = { showAddDialog = true },
             containerColor = WarmGold,
-            contentColor = Color.White,
+            contentColor = DeepEspresso,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)
@@ -249,19 +249,31 @@ private fun DelegationRequestCard(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
             if (request.contactPhone.isNotBlank()) {
-                Text(
-                    text = "رقم التواصل: +$waNumber",
-                    fontSize = 12.sp,
-                    color = WarmGold,
-                    fontWeight = FontWeight.Medium
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "رقم التواصل: ",
+                        fontSize = 12.sp,
+                        color = WarmGold,
+                        fontWeight = FontWeight.Medium
+                    )
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+                    ) {
+                        Text(
+                            text = "+$waNumber",
+                            fontSize = 12.sp,
+                            color = WarmGold,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(6.dp))
             val statusColor = when (request.status) {
                 "تم الاتفاق" -> WarmGold
                 "مكتمل" -> VerifiedGreen
-                else -> Color(0xFF1976D2)
+                else -> VerifiedGreen
             }
             val currentUid = FirebaseRepository.currentUser()?.uid
             val canManageStatus = FirebaseRepository.isCurrentUserAdmin() ||

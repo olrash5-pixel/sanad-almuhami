@@ -2,6 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // --- دوال مساعدة ---
     function isSignedIn() {
       return request.auth != null;
     }
@@ -10,11 +11,14 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email == 'olrash5@gmail.com';
     }
 
-    // طلبات الإنابة + التعليقات
+    // --- 1. طلبات الإنابة القانونية والتعليقات ---
     match /delegation_requests/{docId} {
       allow read: if true;
       allow create: if isSignedIn();
-      allow update, delete: if isAdmin() || (isSignedIn() && request.auth.uid == resource.data.ownerId);
+      allow update: if isAdmin()
+        || (isSignedIn() && request.auth.uid == resource.data.ownerId
+            && request.resource.data.ownerId == resource.data.ownerId);
+      allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == resource.data.ownerId);
 
       match /comments/{commentId} {
         allow read: if true;
@@ -23,54 +27,73 @@ service cloud.firestore {
       }
     }
 
-    // دليل المحامين والتوثيق
+    // --- 2. دليل المحامين والتوثيق ---
     match /lawyers/{docId} {
       allow read: if true;
-      allow create: if isSignedIn();
+
+      // عند التسجيل: منع المحامي من منح نفسه توثيق أو برو أو شارة مؤسس + حد لحجم صورة البطاقة
+      allow create: if isSignedIn()
+        && (!('verificationStatus' in request.resource.data) || request.resource.data.verificationStatus == 'PENDING')
+        && (!('isPro' in request.resource.data) || request.resource.data.isPro == false)
+        && (!('isFounder' in request.resource.data) || request.resource.data.isFounder == false)
+        && (!('cardImageBase64' in request.resource.data)
+            || (request.resource.data.cardImageBase64 is string && request.resource.data.cardImageBase64.size() < 450000));
+
+      // التعديل: الأدمن يعدّل أي شيء، المحامي يعدّل بياناته العامة فقط (دون الصلاحيات)، وأي مسجّل يعدّل التقييم فقط
       allow update: if isAdmin()
-        || (isSignedIn() && request.auth.uid == resource.data.ownerId)
-        || (isSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ratingSum', 'ratingCount']));
-      allow delete: if isAdmin();
+        || (isSignedIn()
+            && request.auth.uid == resource.data.ownerId
+            && !request.resource.data.diff(resource.data).affectedKeys()
+                .hasAny(['verificationStatus', 'isPro', 'proPlan', 'proExpiresAt', 'isFounder']))
+        || (isSignedIn()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['ratingSum', 'ratingCount']));
+
+      // منع الحذف النهائي على مستوى السيرفر (الحظر فقط عبر الأدمن)
+      allow delete: if false;
     }
 
-    // المكتبة القانونية
+    // --- 3. المكتبة القانونية ---
     match /legal_library/{docId} {
       allow read: if true;
       allow create: if isSignedIn();
       allow update, delete: if isAdmin();
     }
 
-    // أجندة الجلسات والتذكيرات (خاصة بكل محامٍ)
+    // --- 4. أجندة الجلسات والتذكيرات (خاصة بكل محامٍ) ---
     match /sessions/{docId} {
       allow read, update, delete: if isSignedIn() && request.auth.uid == resource.data.ownerId;
       allow create: if isSignedIn();
     }
 
-    // الاقتراحات والشكاوى والبلاغات (يراها ويحذفها الأدمن فقط)
+    // --- 5. الاقتراحات والشكاوى والبلاغات (يراها ويحذفها الأدمن فقط) ---
     match /support_tickets/{docId} {
       allow create: if isSignedIn();
       allow read, delete: if isAdmin();
     }
 
-    // طلبات الاشتراك والترقية (يراها ويفعّلها الأدمن فقط)
+    // --- 6. طلبات الاشتراك والترقية (يراها ويفعّلها الأدمن فقط + حد لحجم الإيصال) ---
     match /subscription_requests/{docId} {
-      allow create: if isSignedIn();
+      allow create: if isSignedIn()
+        && (!('status' in request.resource.data) || request.resource.data.status == 'PENDING')
+        && (!('receiptBase64' in request.resource.data)
+            || (request.resource.data.receiptBase64 is string && request.resource.data.receiptBase64.size() < 450000));
       allow read, update, delete: if isAdmin();
     }
 
-    // الإعلان العام
+    // --- 7. الإعلان العام ---
     match /app_config/announcement {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // بيانات حسابات التحويل (يقرأها الجميع ويعدّلها الأدمن فقط)
+    // --- 8. بيانات حسابات التحويل (يقرأها الجميع ويعدّلها الأدمن فقط) ---
     match /app_config/payment {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // عدّاد الزوار
+    // --- 9. عدّاد الزوار ---
     match /app_config/stats {
       allow read: if isAdmin();
       allow create, update: if true;

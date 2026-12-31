@@ -138,15 +138,17 @@ fun LibraryScreen(
             }
         }
 
-        FloatingActionButton(
-            onClick = { showAddDialog = true },
-            containerColor = WarmGold,
-            contentColor = Color.White,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp)
-        ) {
-            Icon(Icons.Rounded.Add, contentDescription = "إضافة ملف للمكتبة")
+        if (com.sanadalmuhami.app.data.FirebaseRepository.isCurrentUserAdmin()) {
+            FloatingActionButton(
+                onClick = { showAddDialog = true },
+                containerColor = WarmGold,
+                contentColor = com.sanadalmuhami.app.ui.theme.DeepEspresso,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = "إضافة ملف للمكتبة")
+            }
         }
     }
 

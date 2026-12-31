@@ -304,12 +304,27 @@ private fun SanadApp(
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface
                 ) {
+                    val currentUidForNav = FirebaseRepository.currentUser()?.uid
+                    val isVerifiedUser = currentUidForNav != null && lawyers.any {
+                        it.ownerId == currentUidForNav &&
+                            it.verificationStatus == com.sanadalmuhami.app.model.VerificationStatus.VERIFIED
+                    }
                     AppTab.entries.forEach { tab ->
+                        val isAgendaSlot = tab == AppTab.REGISTER && isVerifiedUser
+                        val tabLabel = if (isAgendaSlot) "الجلسات" else tab.label
+                        val tabIcon = if (isAgendaSlot) Icons.Rounded.CalendarMonth else tab.icon
                         NavigationBarItem(
-                            selected = currentTab == tab,
-                            onClick = { currentTab = tab },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) },
+                            selected = if (isAgendaSlot) showAgenda else currentTab == tab,
+                            onClick = {
+                                if (isAgendaSlot) {
+                                    showAgenda = true
+                                } else {
+                                    showAgenda = false
+                                    currentTab = tab
+                                }
+                            },
+                            icon = { Icon(tabIcon, contentDescription = tabLabel) },
+                            label = { Text(tabLabel) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                 selectedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -328,7 +343,7 @@ private fun SanadApp(
             var dismissedAnnouncement by remember { mutableStateOf("") }
 
             AnimatedVisibility(
-                visible = announcement.isNotBlank() && announcement != dismissedAnnouncement && !showAdmin,
+                visible = announcement.isNotBlank() && announcement != dismissedAnnouncement && !showAdmin && !showAgenda && currentTab == AppTab.REQUESTS,
                 enter = expandVertically(tween(280)) + fadeIn(tween(280)),
                 exit = shrinkVertically(tween(200)) + fadeOut(tween(200))
             ) {
