@@ -200,14 +200,6 @@ private fun SanadApp(
         FirebaseRepository.recordAppVisit()
     }
 
-    // تحديث تلقائي احتياطي كل 5 دقائق (بالإضافة للمزامنة الفورية من Firestore)
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(5 * 60 * 1000L)
-            refreshKey++
-        }
-    }
-
     DisposableEffect(refreshKey) {
         lastUpdatedText = java.text.SimpleDateFormat("hh:mm a", java.util.Locale("ar")).format(java.util.Date())
         val reqListener = FirebaseRepository.listenToDelegationRequests { requests = it }
@@ -218,14 +210,16 @@ private fun SanadApp(
             announcementData = it
             announcement = it.text
         }
-        val visitsListener = FirebaseRepository.listenToAppVisits { appVisits = it }
+        val visitsListener = if (FirebaseRepository.isCurrentUserAdmin()) {
+            FirebaseRepository.listenToAppVisits { appVisits = it }
+        } else null
         onDispose {
             reqListener.remove()
             lawyerListener.remove()
             libListener.remove()
             sessionListener.remove()
             annListener.remove()
-            visitsListener.remove()
+            visitsListener?.remove()
         }
     }
 

@@ -403,7 +403,8 @@ private fun LawyerCard(lawyer: Lawyer) {
                 Button(
                     onClick = {
                         runCatching {
-                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${lawyer.phone}")))
+                            val formatted = com.sanadalmuhami.app.model.formatSudanWhatsApp(lawyer.phone)
+                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:+$formatted")))
                         }
                     },
                     modifier = Modifier.weight(1f),

@@ -233,8 +233,8 @@ object FirebaseRepository {
             "verificationStatus" to newStatus.name,
             "rejectionReason" to if (newStatus == VerificationStatus.REJECTED) reason.trim() else ""
         )
-        if (newStatus == VerificationStatus.VERIFIED) {
-            // حذف صورة البطاقة تلقائياً بعد التوثيق لتوفير المساحة وحماية خصوصية المحامي
+        if (newStatus == VerificationStatus.VERIFIED || newStatus == VerificationStatus.REJECTED) {
+            // حذف صورة البطاقة تلقائياً بعد البت في الطلب لتوفير المساحة وحماية الخصوصية
             updates["cardImageBase64"] = ""
         }
         db.collection(COLLECTION_LAWYERS)
@@ -372,8 +372,13 @@ object FirebaseRepository {
     fun listenToSessions(
         onResult: (List<SessionReminder>) -> Unit
     ): ListenerRegistration {
+        val uid = auth.currentUser?.uid
+        if (uid == null) {
+            onResult(emptyList())
+            return ListenerRegistration { }
+        }
         return db.collection("sessions")
-            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .whereEqualTo("ownerId", uid)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null || snapshot.isEmpty) {
                     onResult(SampleData.sampleSessions)
