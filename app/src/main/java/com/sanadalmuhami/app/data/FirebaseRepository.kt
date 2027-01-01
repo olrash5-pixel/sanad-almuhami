@@ -14,7 +14,6 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import com.google.firebase.messaging.FirebaseMessaging
-import com.google.firebase.storage.FirebaseStorage
 import com.sanadalmuhami.app.model.DelegationRequest
 import com.sanadalmuhami.app.model.Lawyer
 import com.sanadalmuhami.app.model.LegalResource
@@ -27,7 +26,6 @@ import com.sanadalmuhami.app.model.formatSudanWhatsApp
 
 object FirebaseRepository {
     private val db: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
-    private val storage: FirebaseStorage by lazy { FirebaseStorage.getInstance() }
     private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
 
     private const val COLLECTION_REQUESTS = "delegation_requests"
